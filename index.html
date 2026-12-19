@@ -434,6 +434,7 @@
       <button class="mobile-login-btn" type="button" data-go="firebase">확인 중</button>
       <nav id="topMenu" class="menu" aria-label="주요 메뉴">
         <button type="button" draggable="true" data-menu="home" data-go="home">홈</button>
+        <button type="button" draggable="true" data-menu="work" data-go="work">운행일지</button>
         <button type="button" draggable="true" data-menu="diary" data-go="diary">일기</button>
         <button type="button" draggable="true" data-menu="memo" data-go="memo">메모</button>
         <button type="button" draggable="true" data-menu="ledger" data-go="ledger">가계부</button>
@@ -453,9 +454,9 @@
         <div>
           <div class="badge">✦ Personal Blog · GitHub Pages + Firebase</div>
           <h1>나만의 기록을 조용히 모아두는<br /><span>개인블로그</span></h1>
-          <p>홈, 일기, 메모, 가계부, 기록, 프로필, 로또, Firebase 섹션을 기존 블로그용으로 정리했습니다. 화면 내부 스크롤 없이 페이지 전체가 자연스럽게 스크롤됩니다.</p>
+          <p>오늘의 근무와 103번 배차시간표를 확인하고 하루를 기록하세요.</p>
           <div class="actions">
-            <button class="btn btn-primary" type="button" data-go="firebase">Firebase 연결하기</button>
+            <button class="btn btn-primary" type="button" data-go="work">운행일지 · 배차시간표</button>
             <button class="btn btn-secondary" type="button" data-go="diary">오늘 기록하기</button>
             <button class="btn btn-outline" type="button" id="resetMenuOrderBtn">메뉴 순서 초기화</button>
           </div>
@@ -478,7 +479,111 @@
       </div>
     </section>
 
-    <section id="page-diary" class="page">
+    <section id="page-work" class="page">
+<style>
+#work79{--ink:#182941;--line:#e4e9f0;--teal:#086b63;color:var(--ink);margin:20px auto 64px;width:min(96%,1350px);font:15px/1.5 system-ui,sans-serif;letter-spacing:-.025em}
+#work79 *{box-sizing:border-box;min-width:0}
+#work79 :is(h2,h3,p){margin:0;color:inherit;letter-spacing:-.04em}
+#work79 h2{font-size:24px}#work79 h3{font-size:19px}
+#work79 :is(button,input,select,textarea){color:inherit;font:inherit;border-radius:10px;border:1px solid #dae1ea;background:white;padding:9px 12px;box-shadow:none}
+#work79 button{font-size:14px;font-weight:650;cursor:pointer;min-height:40px}
+#work79 button:hover{background:#edf5f5}
+#work79 button.main79{background:var(--teal);border-color:transparent;color:#fff}
+#work79 .flex79{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+#work79 .between79{justify-content:space-between}
+#work79 .cols79{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(310px,1fr);gap:14px;align-items:start;margin-top:14px}
+#work79 .paper79{border-radius:19px;background:white;padding:18px;border:1px solid var(--line);box-shadow:0 5px 18px #17385507}
+#work79 .grid79{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));text-align:center}
+#work79 .dow79{padding:15px 0 10px;font-size:13px;font-weight:600;color:#697c93}
+#work79 .grid79>:nth-child(7n+1){color:#d03948}
+#work79 .grid79>:nth-child(7n){color:#365fdc}
+#work79 .cell79{display:flex;flex-direction:column;align-items:stretch;gap:3px;border:0;border-top:1px solid var(--line);border-radius:0;padding:6px 3px;min-height:93px;font-size:16px;background:transparent}
+#work79 .cell79.out79{opacity:.4}
+#work79 .cell79.sel79{background:#edf7f5;box-shadow:inset 0 0 0 2px #48a99a;border-radius:10px}
+#work79 .cell79 b{margin:0 auto;width:30px;line-height:30px;border-radius:50%}
+#work79 .now79 b{background:#d73944;color:white}
+#work79 .tag79{display:block;font-size:12px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;background:var(--tint);color:var(--fg);border-left:3px solid var(--shade);padding:2px 3px;text-align:left;border-radius:4px}
+#work79 .dots79{display:flex;justify-content:center;gap:3px}
+#work79 .dots79 i{background:var(--shade);border-radius:50%;width:6px;height:6px}
+#work79 .mini79 .cell79{min-height:57px;border-top-color:transparent}
+#work79 .foot79{display:flex;align-items:center;justify-content:space-around;gap:3px;margin-top:10px;background:#f3f7fa;border-radius:12px;padding:11px;font-size:13px}
+#work79 .entry79{border-top:1px solid var(--line);padding:16px 0 12px;overflow-wrap:anywhere}
+#work79 .shift79{display:grid;grid-template-columns:54px 1fr;gap:9px}
+#work79 .shift79>div+div{border-left:4px solid var(--shade);padding-left:12px}
+#work79 .shift79 strong{display:block;white-space:pre-line;font-size:17px;line-height:1.55}
+#work79 small{color:#576b83;font-size:13px}
+#work79 .entry79 button{min-height:35px;font-size:13px;padding:6px 10px}
+#work79 .entry79 .flex79{margin-top:10px}
+#work79 .entry79 p{white-space:pre-wrap;margin-top:7px}
+#work79 input[type=search]{margin:12px 0}
+#work79 dialog{padding:20px;width:min(96vw,530px);max-height:92dvh;overflow:auto;color:var(--ink);border:0;border-radius:22px;margin:auto;overscroll-behavior:contain}
+#work79 dialog::backdrop{background:#0a1e38a8}
+#work79 .fields79{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#work79 label{display:block;margin:8px 0 0;font-size:13px;color:#476078;font-weight:600}
+#work79 :is(input,textarea,select){display:block;width:100%;padding:9px 7px;font-size:16px;font-weight:450;color:#172941;margin-top:4px;min-height:43px}
+#work79 textarea{min-height:72px}
+#work79 input[type=checkbox]{display:inline-block;width:18px;min-height:0;height:18px;vertical-align:middle;accent-color:var(--teal)}
+#work79 #suggest79{max-height:155px;overflow:auto}
+#work79 #suggest79 button{width:100%;text-align:left;display:block;margin:4px 0;background:#f2f7fa;overflow-wrap:anywhere}
+#work79 .save79{position:sticky;bottom:0;padding-top:10px;background:white}
+#work79 .save79 button{width:100%;padding:12px}
+#work79 #month79{width:155px;margin:0;font-weight:700}
+@media(max-width:900px){#work79 .cols79{grid-template-columns:1fr}#work79 .paper79{padding:12px}#work79 .cell79{min-height:75px}}
+@media(max-width:540px){#work79{width:100%;margin-top:12px}#work79>.flex79{padding:0 12px}#work79 .paper79{border-radius:0;padding:12px 6px}#work79 .cols79{gap:6px;margin-top:10px}#work79 .cell79{padding:3px 1px;min-height:71px}#work79 .tag79{font-size:11px;padding:1px 2px;border-width:2px}#work79 .mini79 .cell79{min-height:49px}#work79 button{padding:8px;font-size:13px}#work79 #side79{padding:14px}#work79 #month79{width:132px;font-size:15px}#work79 h2{font-size:21px}#work79 dialog{padding:14px}#work79 .foot79{padding:9px 3px;font-size:12px}}
+</style>
+<div id="work79">
+<div class="flex79 between79"><h2>운행 일지</h2><div class="flex79"><button id="showRoute79">배차시간표</button><button id="today79">오늘</button><button class="main79" id="new79">＋ 근무 등록</button></div></div>
+<div class="cols79"><div class="paper79">
+<div class="flex79 between79"><div class="flex79"><button id="prev79" aria-label="이전 달">〈</button><input id="month79" type="month" aria-label="조회 월"><button id="next79" aria-label="다음 달">〉</button></div><button id="mode79">간편 보기</button></div>
+<div class="grid79 dow79"><span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span></div>
+<div class="grid79" id="days79"></div><div class="foot79" id="totals79"></div>
+</div>
+<div id="side79" class="paper79"><div class="flex79 between79"><h3 id="date79"></h3><button id="add79">＋ 추가</button></div>
+<input type="search" id="search79" aria-label="업무일지 검색" placeholder="전체 검색 · 노선, 반, 차량, 메모">
+<div id="list79"></div></div></div>
+<style>
+#work79 #route79{margin-top:12px;scroll-margin-top:130px}
+#work79 .routebar79{display:grid;grid-template-columns:1.2fr 1fr .7fr;gap:8px}
+#work79 .table79{overflow:auto;margin:12px 0;border:1px solid var(--line);border-radius:12px}
+#work79 table{border-collapse:separate;border-spacing:0;width:100%;font-variant-numeric:tabular-nums;white-space:nowrap}
+#work79 :is(th,td){padding:11px 14px;border:0;border-bottom:1px solid var(--line);text-align:center;color:#213952;font-size:15px}
+#work79 th{background:#eff4f8;font-size:13px}
+#work79 tr:last-child td{border-bottom:0}
+#work79 tr>*:first-child{position:sticky;left:0;background:#f1f6fa;font-weight:700}
+#work79 td.key79{background:#dcf5ec;color:#075449;font-weight:800}
+#work79 tr:hover td{background:#edf8fa}
+#work79 .routebar79 select{font-size:15px}
+#work79 .empty79{padding:20px 4px;text-align:center}
+@media(max-width:540px){#work79 .routebar79{grid-template-columns:1.4fr 1fr}#work79 .routebar79 label:first-child{grid-column:1/-1}#work79 .table79 :is(th,td){padding:10px 7px;font-size:14px}#work79 #route79{padding:14px}}
+</style>
+<div class="paper79" id="route79">
+<div class="flex79 between79"><h3>103번 배차시간표</h3><button id="closeRoute79">달력으로 ↑</button></div>
+<div class="routebar79">
+<label>시간표<select id="sheet79"><option value="0">일반 · 중간시간변경</option><option value="1">방학 감차 · 26년 하계</option></select></label>
+<label>배차 구분<select id="group79"></select></label><label>반 선택<select id="team79"></select></label>
+</div>
+<small id="guide79"></small><div class="table79" id="times79"></div>
+<div class="flex79" id="use79"></div>
+<small>원본 기준 2026.10.01 · 빈칸은 —로 표시합니다. 근무 시간은 등록 전 확인하고 조정할 수 있습니다.</small>
+</div>
+<dialog id="dialog79" aria-labelledby="dialogTitle79"><form id="shiftForm79">
+<div class="flex79 between79"><h3 id="dialogTitle79">근무 등록</h3><button type="button" id="cancel79">닫기</button></div>
+<label>근무일<input type="date" name="date" required></label>
+<label>이전 근무 불러오기<input type="search" id="query79" placeholder="103, 오후17반, 차량번호 등" autocomplete="off"></label>
+<small>선택한 날짜를 유지하고 이전 근무 내용을 채웁니다.</small><div id="suggest79"></div>
+<div class="fields79"><label>근무 구분<select name="kind"><option>오전</option><option>오후</option><option>휴무</option><option>지정휴무</option><option>기타</option></select></label><label>일정 이름 (선택)<input name="title" placeholder="비우면 자동 생성" maxlength="90"></label></div>
+<div id="duty79">
+<div class="fields79"><label>출발지<input name="origin" maxlength="45"></label><label>노선 번호<input name="route" maxlength="20"></label>
+<label>반 번호<input name="team" maxlength="15"></label><label>차량 번호<input name="bus" maxlength="20"></label></div>
+<div class="fields79"><label>시작 시간<input name="start" type="time"></label><label>종료 시간<input name="end" type="time"></label></div>
+<label><input type="checkbox" name="overnight"> 다음 날 종료</label></div>
+<label>장소<input name="place" maxlength="80"></label>
+<label>메모<textarea name="memo" maxlength="600" placeholder="교대자, 특이사항 등"></textarea></label>
+<div id="repeat79" class="fields79"><label>반복<select name="repeat"><option value="0">반복 없음</option><option value="1">매일</option><option value="7">매주</option></select></label><label>총 등록 횟수<input name="count" type="number" min="1" max="52" value="1"></label></div>
+<label><input name="done" type="checkbox"> 근무 완료</label>
+<div class="save79"><button class="main79" type="submit">저장</button></div></form></dialog>
+</div></section>
+<section id="page-diary" class="page">
       <div class="wrap page-hero">
         <div class="badge">✦ Diary</div>
         <h1 class="page-title">하루를 남기는 <span>일기</span></h1>
@@ -750,7 +855,7 @@
     const seedLottoResults = [];
 
     const defaultData = {
-      diary: [],
+      work: [], diary: [],
       memos: [],
       records: [],
       profile: {
@@ -762,7 +867,7 @@
       lottoResults: seedLottoResults,
       lottoIframeDraws: seedLottoResults,
       lotto: { results: seedLottoResults, draws: seedLottoResults, updatedAt: "" },
-      menuOrder: ["home", "diary", "memo", "ledger", "archive", "profile", "lotto", "firebase"],
+      menuOrder: ["home", "work", "diary", "memo", "ledger", "archive", "profile", "lotto", "firebase"],
       updatedAt: new Date().toISOString()
     };
 
@@ -947,7 +1052,8 @@
     function applyMenuOrder() {
       const menu = $("#topMenu");
       if (!menu) return;
-      const savedOrder = state.menuOrder || JSON.parse(localStorage.getItem(MENU_KEY) || "null") || defaultData.menuOrder;
+      const savedOrder = [...(state.menuOrder || defaultData.menuOrder)];
+      if(!savedOrder.includes("work"))savedOrder.splice(1,0,"work");
       const buttons = new Map($$("#topMenu button[data-menu]").map((btn) => [btn.dataset.menu, btn]));
       savedOrder.forEach((key) => {
         if (buttons.has(key)) menu.appendChild(buttons.get(key));
@@ -1097,6 +1203,7 @@
     }
 
 function renderAll() {
+      window.renderWork79?.();
       renderDiary();
       renderMemos();
       window.reload75?.();
@@ -1485,7 +1592,7 @@ function initLotto() {
 let session=null,authBusy=false,authPhase='확인 중',manualExit=false,unsubscribeAuth=null
 const dirtyForms=new Set()
 const canonical=s=>({
- diary:s.diary||[],memos:s.memos||[],records:s.records||[],profile:s.profile||defaultData.profile,
+ work:s.work||[],diary:s.diary||[],memos:s.memos||[],records:s.records||[],profile:s.profile||defaultData.profile,
  menuOrder:s.menuOrder||defaultData.menuOrder,book75:s.book75||null,lottoResults:s.lottoResults||[]
 })
 const copy78=x=>JSON.parse(JSON.stringify(x))
@@ -1516,8 +1623,8 @@ function merge78(base,mine,theirs,choice=''){
    return out
  }
  const result={}
- for(const [k,title] of Object.entries({diary:'일기',memos:'메모',records:'기록',lottoResults:'로또'}))
-   result[k]=combine(base[k],mine[k],theirs[k],k==='lottoResults'?'round':'id',title)
+ for(const [k,title] of Object.entries({work:'운행일지',diary:'일기',memos:'메모',records:'기록',lottoResults:'로또'}))
+   result[k]=combine(base[k]||[],mine[k]||[],theirs[k]||[],k==='lottoResults'?'round':'id',title)
  result.lottoResults.sort((a,b)=>b.round-a.round)
  result.profile=pick(base.profile,mine.profile,theirs.profile,'프로필')
  result.menuOrder=pick(base.menuOrder,mine.menuOrder,theirs.menuOrder,'메뉴 순서')
@@ -1674,7 +1781,7 @@ function account78(user){
  if(prior&&prior.uid===user?.uid){authUI();return}
  if(prior&&session&&!session.pending&&!session.busy){try{localStorage.removeItem(session.key)}catch{}}
  stop78();currentUser=user;authPhase=prior&&!manualExit&&!user?'재로그인 필요':'로그인'
- manualExit=false;authBusy=false;dirtyForms.clear()
+ manualExit=false;authBusy=false;dirtyForms.clear();window.resetWork79?.()
  resetDiaryForm();resetMemoForm();resetRecordForm();$('#authPassword').value=''
  if(prior)$('#authEmail').value='';$('#book75').innerHTML='';window.resetBook78?.()
  authUI()
@@ -1737,7 +1844,7 @@ function initAuthButtons(){
    if(f&&f.id!=='authForm')dirtyForms.add(f.id)
  },true)
  document.addEventListener('submit',e=>{
-   if(e.target.id!=='authForm')dirtyForms.delete(e.target.id)
+   if(e.target.id!=='authForm'&&e.target.id!=='shiftForm79')dirtyForms.delete(e.target.id)
  },true)
  document.addEventListener('click',e=>{
    const t=e.target.closest('button');if(!t)return
@@ -2016,7 +2123,126 @@ let url=URL.createObjectURL(new Blob([...parts,dir,bytes([0x06054b50,4],[0,4],[c
 let link=document.createElement('a');link.href=url;link.download='009_통합가계부_'+month+'.xlsx';link.click();setTimeout(()=>URL.revokeObjectURL(url),60000)
 }}
 
+function initWork79(){
+const tables=[[{"17": [["", "", "", "05:05", "05:32", "05:50", "06:15"], ["07:31", "07:56", "08:16", "08:56", "09:26", "09:46", "10:13"], ["10:57", "11:24", "11:46", "12:22", "12:52", "13:12", "13:39"], ["14:23", "14:50", "15:12", "15:51", "16:21", "16:41", "17:08"], ["18:13", "18:40", "19:02", "19:43", "20:13", "20:33", "21:00"], ["21:51", "22:16", "22:36", "", "", "", ""]], "18": [["", "", "", "05:20", "05:47", "06:05", "06:30"], ["07:40", "08:05", "08:25", "09:05", "09:35", "09:55", "10:22"], ["11:06", "11:33", "11:55", "12:31", "13:01", "13:21", "13:48"], ["14:32", "14:59", "15:21", "16:00", "16:30", "16:50", "17:17"], ["18:24", "18:51", "19:13", "19:54", "20:24", "20:44", "21:11"], ["22:04", "22:29", "22:49", "", "", "", ""]], "19": [["", "", "", "05:35", "06:02", "06:20", "06:45"], ["07:50", "08:15", "08:35", "09:15", "09:45", "10:05", "10:32"], ["11:16", "11:43", "12:05", "12:41", "13:11", "13:31", "13:58"], ["14:41", "15:08", "15:30", "16:11", "16:41", "17:01", "17:28"], ["18:34", "19:01", "19:23", "20:04", "20:34", "20:54", "21:21"], ["22:16", "22:41", "23:01", "", "", "", ""]], "20": [["", "", "", "05:50", "06:17", "06:35", "07:00"], ["07:59", "08:24", "08:44", "09:24", "09:54", "10:14", "10:41"], ["11:25", "11:52", "12:14", "12:50", "13:20", "13:40", "14:07"], ["14:52", "15:19", "15:41", "16:23", "16:53", "17:13", "17:40"], ["18:45", "19:12", "19:34", "20:15", "20:45", "21:05", "21:32"], ["22:29", "22:54", "23:14", "", "", "", ""]], "21": [["", "", "", "06:05", "06:32", "06:50", "07:15"], ["08:09", "08:34", "08:54", "09:34", "10:04", "10:24", "10:51"], ["11:34", "12:01", "12:23", "12:59", "13:29", "13:49", "14:16"], ["15:02", "15:29", "15:51", "16:34", "17:04", "17:24", "17:51"], ["18:55", "19:22", "19:44", "20:24", "20:54", "21:14", "21:41"], ["22:41", "23:06", "23:26", "", "", "", ""]], "22": [["", "", "", "06:18", "06:45", "07:03", "07:28"], ["08:19", "08:44", "09:04", "09:44", "10:14", "10:34", "11:01"], ["11:45", "12:12", "12:34", "13:10", "13:40", "14:00", "14:27"], ["15:13", "15:40", "16:02", "16:46", "17:16", "17:36", "18:03"], ["19:06", "19:33", "19:55", "20:34", "21:04", "21:24", "21:51"], ["22:54", "23:19", "23:39", "", "", "", ""]]}, {"14": [["", "", "", "05:05", "", "", ""], ["07:33", "", "", "09:00", "", "", ""], ["11:02", "", "", "12:29", "", "", ""], ["14:35", "", "", "16:02", "", "", ""], ["18:18", "", "", "19:45", "", "", ""], ["21:53", "", "", "", "", "", ""]], "15": [["", "", "", "05:23", "", "", ""], ["07:45", "", "", "09:12", "", "", ""], ["11:14", "", "", "12:41", "", "", ""], ["14:47", "", "", "16:14", "", "", ""], ["18:30", "", "", "19:57", "", "", ""], ["22:08", "", "", "", "", "", ""]], "16": [["", "", "", "05:41", "", "", ""], ["07:57", "", "", "09:24", "", "", ""], ["11:26", "", "", "12:53", "", "", ""], ["14:59", "", "", "16:26", "", "", ""], ["18:42", "", "", "20:09", "", "", ""], ["22:23", "", "", "", "", "", ""]], "17": [["", "", "", "05:59", "", "", ""], ["08:09", "", "", "09:36", "", "", ""], ["11:38", "", "", "13:05", "", "", ""], ["15:11", "", "", "16:38", "", "", ""], ["18:54", "", "", "20:21", "", "", ""], ["22:38", "", "", "", "", "", ""]], "18": [["", "", "", "06:15", "", "", ""], ["08:21", "", "", "09:48", "", "", ""], ["11:50", "", "", "13:17", "", "", ""], ["15:23", "", "", "16:50", "", "", ""], ["19:06", "", "", "20:33", "", "", ""], ["22:54", "", "", "", "", "", ""]]}, {"12": [["", "", "", "05:05", "", "", ""], ["07:34", "", "", "09:01", "", "", ""], ["11:04", "", "", "12:31", "", "", ""], ["14:34", "", "", "16:01", "", "", ""], ["18:15", "", "", "19:42", "", "", ""], ["21:58", "", "", "", "", "", ""]], "13": [["", "", "", "05:26", "", "", ""], ["07:48", "", "", "09:15", "", "", ""], ["11:18", "", "", "12:45", "", "", ""], ["14:48", "", "", "16:15", "", "", ""], ["18:30", "", "", "19:57", "", "", ""], ["22:16", "", "", "", "", "", ""]], "14": [["", "", "", "05:47", "", "", ""], ["08:02", "", "", "09:29", "", "", ""], ["11:32", "", "", "12:59", "", "", ""], ["15:02", "", "", "16:29", "", "", ""], ["18:45", "", "", "20:12", "", "", ""], ["22:35", "", "", "", "", "", ""]], "15": [["", "", "", "06:08", "", "", ""], ["08:16", "", "", "09:43", "", "", ""], ["11:46", "", "", "13:13", "", "", ""], ["15:16", "", "", "16:43", "", "", ""], ["19:00", "", "", "20:27", "", "", ""], ["22:54", "", "", "", "", "", ""]]}], [{"15": [["", "", "", "05:05", "05:32", "05:50", "06:15"], ["07:35", "08:00", "08:20", "09:02", "09:32", "09:52", "10:19"], ["11:06", "11:33", "11:55", "12:33", "13:03", "13:23", "13:50"], ["14:37", "15:04", "15:26", "16:04", "16:34", "16:54", "17:21"], ["18:20", "18:47", "19:09", "19:50", "20:17", "20:35", "21:00"], ["21:55", "22:20", "22:40", "", "", "", ""]], "16": [["", "", "", "05:23", "05:50", "06:08", "06:33"], ["07:46", "08:11", "08:31", "09:13", "09:43", "10:03", "10:30"], ["11:17", "11:44", "12:06", "12:44", "13:14", "13:34", "14:01"], ["14:48", "15:15", "15:37", "16:15", "16:45", "17:05", "17:32"], ["18:32", "18:59", "19:21", "20:01", "20:28", "20:46", "21:11"], ["22:09", "22:34", "22:54", "", "", "", ""]], "17": [["", "", "", "05:41", "06:08", "06:26", "06:51"], ["07:57", "08:22", "08:42", "09:24", "09:54", "10:14", "10:41"], ["11:28", "11:55", "12:17", "12:55", "13:25", "13:45", "14:12"], ["14:59", "15:26", "15:48", "16:26", "16:56", "17:16", "17:43"], ["18:44", "19:11", "19:33", "20:12", "20:39", "20:57", "21:22"], ["22:23", "22:48", "23:08", "", "", "", ""]], "18": [["", "", "", "05:59", "06:26", "06:44", "07:09"], ["08:08", "08:33", "08:53", "09:35", "10:05", "10:25", "10:52"], ["11:39", "12:06", "12:28", "13:06", "13:36", "13:56", "14:23"], ["15:10", "15:37", "15:59", "16:37", "17:07", "17:27", "17:54"], ["18:56", "19:23", "19:45", "20:23", "20:50", "21:08", "21:33"], ["22:38", "23:03", "23:23", "", "", "", ""]], "19": [["", "", "", "06:15", "06:42", "07:00", "07:25"], ["08:20", "08:45", "09:05", "09:47", "10:17", "10:37", "11:04"], ["11:50", "12:17", "12:39", "13:17", "13:47", "14:07", "14:34"], ["15:21", "15:48", "16:10", "16:49", "17:19", "17:39", "18:06"], ["19:07", "19:34", "19:56", "20:34", "21:01", "21:19", "21:44"], ["22:54", "23:19", "23:39", "", "", "", ""]]}, {"14": [["", "", "", "05:05", "", "", ""], ["07:33", "", "", "09:00", "", "", ""], ["11:02", "", "", "12:29", "", "", ""], ["14:35", "", "", "16:02", "", "", ""], ["18:18", "", "", "19:45", "", "", ""], ["21:53", "", "", "", "", "", ""]], "15": [["", "", "", "05:23", "", "", ""], ["07:45", "", "", "09:12", "", "", ""], ["11:14", "", "", "12:41", "", "", ""], ["14:47", "", "", "16:14", "", "", ""], ["18:30", "", "", "19:57", "", "", ""], ["22:08", "", "", "", "", "", ""]], "16": [["", "", "", "05:41", "", "", ""], ["07:57", "", "", "09:24", "", "", ""], ["11:26", "", "", "12:53", "", "", ""], ["14:59", "", "", "16:26", "", "", ""], ["18:42", "", "", "20:09", "", "", ""], ["22:23", "", "", "", "", "", ""]], "17": [["", "", "", "05:59", "", "", ""], ["08:09", "", "", "09:36", "", "", ""], ["11:38", "", "", "13:05", "", "", ""], ["15:11", "", "", "16:38", "", "", ""], ["18:54", "", "", "20:21", "", "", ""], ["22:38", "", "", "", "", "", ""]], "18": [["", "", "", "06:15", "", "", ""], ["08:21", "", "", "09:48", "", "", ""], ["11:50", "", "", "13:17", "", "", ""], ["15:23", "", "", "16:50", "", "", ""], ["19:06", "", "", "20:33", "", "", ""], ["22:54", "", "", "", "", "", ""]]}, {"12": [["", "", "", "05:05", "", "", ""], ["07:34", "", "", "09:01", "", "", ""], ["11:04", "", "", "12:31", "", "", ""], ["14:34", "", "", "16:01", "", "", ""], ["18:15", "", "", "19:42", "", "", ""], ["21:58", "", "", "", "", "", ""]], "13": [["", "", "", "05:26", "", "", ""], ["07:48", "", "", "09:15", "", "", ""], ["11:18", "", "", "12:45", "", "", ""], ["14:48", "", "", "16:15", "", "", ""], ["18:30", "", "", "19:57", "", "", ""], ["22:16", "", "", "", "", "", ""]], "14": [["", "", "", "05:47", "", "", ""], ["08:02", "", "", "09:29", "", "", ""], ["11:32", "", "", "12:59", "", "", ""], ["15:02", "", "", "16:29", "", "", ""], ["18:45", "", "", "20:12", "", "", ""], ["22:35", "", "", "", "", "", ""]], "15": [["", "", "", "06:08", "", "", ""], ["08:16", "", "", "09:43", "", "", ""], ["11:46", "", "", "13:13", "", "", ""], ["15:16", "", "", "16:43", "", "", ""], ["19:00", "", "", "20:27", "", "", ""], ["22:54", "", "", "", "", "", ""]]}]],stops=['가포고','경남은행본점','시티7','성주사역','창원터미널','석전동','가포도착']
+const $w=k=>document.getElementById(k+'79'),f=$w('shiftForm'),field=k=>f.elements.namedItem(k),dlg=$w('dialog'),esc=escapeHtml
+const day=d=>new Date(d+'T00:00:00Z').getUTCDay(),add=(d,n)=>new Date(Date.parse(d)+86400000*n).toISOString().slice(0,10),group=d=>day(d)===0?2:day(d)===6?1:0
+const off=r=>r.kind.includes('휴무'),list=()=>state.work||[],ym=d=>d.slice(0,7),ymd=d=>Number(d.slice(5,7))+'월 '+Number(d.slice(8))+'일 ('+'일월화수목금토'[day(d)]+')'
+let date=today(),editing='',mini=matchMedia('(max-width: 600px)').matches,mode=0,part=group(date),team='',suggestions=[]
+const rows=()=>tables[mode][part][team],fmt=r=>r.title||[r.origin,r.route&&r.route+'번',r.kind+(r.team?r.team+'반':'')].filter(Boolean).join(' '),code=r=>r.kind+(r.team?r.team+'반':''),time=r=>off(r)?'종일':r.start+'–'+(r.overnight?'익일 ':'')+r.end
+const clean=s=>String(s).replace(/\s/g,'').toLowerCase(),matches=(r,q)=>clean([r.date,fmt(r),code(r),r.route,r.origin,r.bus,r.memo,r.place,r.start].join(' ')).includes(clean(q))
+const tint=r=>['--shade','--fg','--tint'].map((k,i)=>k+':'+(off(r)?['#d05a42','#92301c','#ffebe6']:r.kind==='오전'?['#0c9870','#066b52','#dff6ee']:r.kind==='오후'?['#476ae4','#284bab','#e7efff']:['#9051ba','#6f3592','#f2e8fa'])[i]).join(';')
+const opt=(v,t)=>'<option value="'+v+'">'+t+'</option>'
+function route(){
+ const g=tables[mode][part],teams=Object.keys(g)
+ if(!g[team])team=teams[0]
+ $w('sheet').value=mode
+ $w('group').innerHTML=tables[mode].map((x,i)=>opt(i,['평일','토요일','일요일'][i]+' · '+Object.keys(x)[0]+'~'+Object.keys(x).at(-1)+'반')).join('')
+ $w('group').value=part
+ $w('team').innerHTML=teams.map(t=>opt(t,t+'반')).join('');$w('team').value=team
+ const a=rows()
+ $w('guide').textContent=ymd(date)+' · '+team+'반 · 요일별 구분은 추정입니다. 공휴일 등 실제 배차에 맞춰 선택하세요.'
+ $w('times').innerHTML='<table><thead><tr><th>회수</th>'+stops.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+a.map((r,i)=>'<tr><td>'+team+'-'+(i+1)+'</td>'+r.map((v,j)=>'<td class="'+(v&&(j===0||j===3)?'key79':'')+'">'+(v||'—')+'</td>').join('')+'</tr>').join('')+'</tbody></table>'
+ $w('use').innerHTML='<button data-duty="오전">오전 등록 · '+a[0][3]+'~'+a[2][3]+'</button><button class="main79" data-duty="오후">오후 등록 · '+a[2][3]+'~'+a[5][0]+'</button>'
+}
+function jump(){route();$w('route').scrollIntoView({block:'start'})}
+function move(d){date=d;part=group(d);$w('search').value='';const r=list().find(r=>r.date===d&&r.route==='103'&&r.link);if(r){mode=r.link.mode;part=r.link.part;team=r.team}draw();route()}
+function details(){
+ const q=$w('search').value.trim(),a=list().filter(r=>q?matches(r,q):r.date===date).sort((x,y)=>y.date.localeCompare(x.date)||x.start.localeCompare(y.start))
+ $w('date').textContent=q?'검색 결과 '+a.length+'건':ymd(date)
+ $w('list').innerHTML=a.map(r=>'<div class="entry79" style="'+tint(r)+'">'+(q?'<button data-op="date" data-id="'+esc(r.id)+'">'+esc(r.date)+'</button>':'')+'<div class="shift79"><div>'+(off(r)?'종일':esc(r.start)+'<br><small>'+(r.overnight?'익일 ':'')+esc(r.end)+'</small>')+'</div><div><strong>'+(r.done?'✓ ':'')+esc(fmt(r))+'</strong><small>'+esc([r.bus&&r.bus+'호',r.place,r.link&&(r.link.mode?'방학 감차':'일반')].filter(Boolean).join(' · '))+'</small><p>'+esc(r.memo)+'</p></div></div><div class="flex79">'+(r.link?'<button data-op="route" data-id="'+esc(r.id)+'">시간표</button>':'')+['수정','복사','삭제'].map(k=>'<button data-op="'+k+'" data-id="'+esc(r.id)+'">'+k+'</button>').join('')+'</div></div>').join('')||'<div class="empty79"><small>'+(q?'검색 결과가 없습니다.':'등록된 근무가 없습니다.')+'</small></div>'
+}
+function draw(){
+ const m=ym(date),first=m+'-01',last=new Date(Date.UTC(+m.slice(0,4),+m.slice(5),0)).getUTCDate(),n=Math.ceil((last+day(first))/7)*7
+ const month=list().filter(r=>ym(r.date)===m)
+ $w('month').value=m;$w('days').classList.toggle('mini79',mini);$w('mode').textContent=mini?'상세 보기':'간편 보기'
+ $w('days').innerHTML=Array.from({length:n},(_,i)=>{
+ const d=add(first,i-day(first)),a=list().filter(x=>x.date===d)
+ return '<button data-date="'+d+'" aria-label="'+ymd(d)+' '+a.length+'건" class="cell79 '+(ym(d)!==m?'out79 ':'')+(d===date?'sel79 ':'')+(d===today()?'now79':'')+'"><b>'+Number(d.slice(-2))+'</b>'+(mini?'<span class="dots79">'+a.slice(0,4).map(r=>'<i style="'+tint(r)+'"></i>').join('')+'</span>':a.slice(0,2).map(r=>'<span class="tag79" style="'+tint(r)+'">'+esc(code(r))+'</span>').join('')+(a.length>2?'+'+(a.length-2):''))+'</button>'
+ }).join('')
+ const mins=t=>+t.slice(0,2)*60+ +t.slice(3),total=month.reduce((v,r)=>v+(off(r)?0:mins(r.end)-mins(r.start)+(r.overnight?1440:0)),0)
+ $w('totals').innerHTML=['오전','오후','휴무'].map(k=>'<span>'+k+' '+month.filter(r=>k==='휴무'?off(r):r.kind===k).length+'</span>').join('')+'<strong>'+Math.floor(total/60)+'시간 '+total%60+'분</strong>'
+ details()
+}
+function suggest(){
+ const q=$w('query').value,d=field('date').value||date,map=new Map()
+ for(const r of list().filter(x=>matches(x,q)).sort((a,b)=>b.date.localeCompare(a.date))){
+ const key=JSON.stringify([fmt(r),r.bus,r.start,r.end,r.memo,r.place,group(r.date),r.link])
+ if(!map.has(key))map.set(key,{r,n:0});map.get(key).n++
+ }
+ const score=x=>Number(group(x.r.date)===group(d))*10000+x.n
+ suggestions=[...map.values()].sort((a,b)=>score(b)-score(a)).slice(0,8).map(x=>x.r)
+ $w('suggest').innerHTML=suggestions.map((r,i)=>'<button type="button" data-pick="'+i+'">'+esc(fmt(r))+' · '+esc(time(r))+'<br><small>'+esc([ymd(r.date),r.bus&&r.bus+'호',r.memo].filter(Boolean).join(' · ').slice(0,65))+'</small></button>').join('')||'<small>저장한 근무가 다음부터 추천됩니다.</small>'
+}
+let link=null
+function kind(){const hide=off({kind:field('kind').value});$w('duty').hidden=hide;field('start').required=field('end').required=!hide}
+function fill(r){
+ for(const k of ['origin','route','team','bus','title','place','memo','start','end'])field(k).value=r[k]||''
+ field('kind').value=r.kind||'오전';field('overnight').checked=!!r.overnight;link=r.link||null;kind()
+}
+function open(r={},edit=false){
+ editing=edit?r.id:'';f.reset();field('date').value=edit?r.date:date;field('done').checked=edit&&r.done
+ fill(r);$w('repeat').hidden=edit;$w('dialogTitle').textContent=edit?'근무 수정':'근무 등록';suggest();dirtyForms.add(f.id);dlg.showModal();dlg.scrollTop=0
+}
+function close(){dlg.close();f.reset();dirtyForms.delete(f.id);$w('suggest').innerHTML='';suggestions=[];editing='';if(session?.deferred&&!session.pending&&!dirtyForms.size)listen78(session)}
+function commit(a){
+ const prev=state.work;state.work=a
+ try{saveLocalData();return true}catch(e){state.work=prev;alert('기기 저장에 실패했습니다. 저장 공간을 확인하세요.');return false}
+}
+f.onsubmit=e=>{
+ e.preventDefault();dirtyForms.add(f.id)
+ const r={};for(const k of ['date','kind','origin','route','team','bus','title','place','memo','start','end'])r[k]=field(k).value.trim()
+ r.done=field('done').checked;r.overnight=field('overnight').checked
+ if(off(r)){for(const k of ['start','end','origin','route','team','bus'])r[k]='';r.overnight=false}
+ else if(!r.overnight&&r.end<=r.start||r.overnight&&r.end>r.start)return alert('종료 시간과 다음 날 종료 여부를 확인하세요.')
+ r.link=r.route==='103'&&link&&tables[link.mode][link.part][r.team]?link:null
+ const delta=editing?0:+field('repeat').value,count=delta?+field('count').value:1
+ if(delta&&count<2)return alert('반복 횟수는 2번 이상으로 입력하세요.')
+ const next=list().filter(x=>x.id!==editing)
+ for(let i=0;i<count;i++){
+ const d=add(r.date,i*delta)
+ if(next.some(x=>x.date===d&&x.kind===r.kind&&x.start===r.start&&fmt(x)===fmt(r)))return alert(d+'에 같은 근무가 있습니다. 중복 등록을 중단합니다.')
+ next.unshift({...r,date:d,id:editing||uid()})
+ }
+ if(count>1&&!confirm(count+'건을 같은 시간으로 등록할까요? 요일별 배차 차이를 확인하세요.'))return
+ if(commit(next)){close();move(r.date)}
+}
+$w('use').onclick=e=>{
+ const k=e.target.dataset.duty;if(!k)return
+ const a=rows(),pm=k==='오후'
+ open({kind:k,route:'103',origin:'성주사발',team,start:pm?a[2][3]:a[0][3],end:pm?a[5][0]:a[2][3],link:{mode,part}})
+}
+$w('sheet').onchange=e=>{mode=+e.target.value;route()}
+$w('group').onchange=e=>{part=+e.target.value;route()}
+$w('team').onchange=e=>{team=e.target.value;route()}
+$w('suggest').onclick=e=>{const b=e.target.closest('[data-pick]');if(b){fill(suggestions[+b.dataset.pick]);$w('suggest').innerHTML='';$w('query').value=''}}
+$w('query').oninput=suggest;field('date').onchange=suggest;field('kind').onchange=kind
+$w('cancel').onclick=close;dlg.oncancel=e=>{e.preventDefault();close()}
+$w('days').onclick=e=>{const b=e.target.closest('[data-date]');if(b)move(b.dataset.date)}
+$w('list').onclick=e=>{
+ const b=e.target.closest('[data-op]');if(!b)return
+ const r=list().find(x=>x.id===b.dataset.id);if(!r)return
+ switch(b.dataset.op){
+ case 'date':move(r.date);break
+ case '수정':open(r,true);break
+ case '복사':open(r);break
+ case '삭제':if(confirm(r.date+' '+fmt(r)+' 일정을 삭제할까요?'))commit(list().filter(x=>x.id!==r.id));break
+ case 'route':move(r.date);mode=r.link.mode;part=r.link.part;team=r.team;jump()
+ }}
+$w('search').oninput=details
+$w('new').onclick=$w('add').onclick=()=>open()
+$w('showRoute').onclick=jump;$w('closeRoute').onclick=()=>$w('today').scrollIntoView({block:'center'})
+$w('mode').onclick=()=>{mini=!mini;draw()}
+$w('today').onclick=()=>move(today())
+$w('month').onchange=e=>{if(e.target.value)move(e.target.value+'-01')}
+for(const [k,n] of [['prev',-1],['next',1]])$w(k).onclick=()=>move(new Date(Date.UTC(+date.slice(0,4),+date.slice(5,7)-1+n,1)).toISOString().slice(0,10))
+window.renderWork79=draw
+window.resetWork79=()=>{if(dlg.open)close();$w('search').value='';date=today();mode=0;team='';part=group(date);route()}
+move(date)
+}
+
     boot();
+    safeBootStep('운행일지',initWork79);
     safeBootStep('통합 가계부',startBook75);
   </script>
 <script id="lotto-section-loader">
