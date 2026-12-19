@@ -582,8 +582,7 @@
         <div class="badge">✦ Lotto Check</div>
         <h1 class="page-title">로또 당첨 확인 <span>도구</span></h1>
         <p class="page-desc">
-          로또 도구를 메인 index.html에서 분리해 lotto.html / lotto.js 파일로 따로 관리하도록 변경했습니다.
-          기능 충돌을 줄이고 페이지 로딩을 가볍게 하면서, iframe 높이는 자동 조정되도록 유지했습니다.
+          아래에서 최신 회차까지 업데이트한 뒤 당첨 여부를 확인하세요.
         </p>
         <div class="lotto-open-actions">
           <button class="btn btn-primary" type="button" id="reloadLottoBtn">로또 도구 새로고침 / 높이 재조정</button>
@@ -592,7 +591,7 @@
 
       <section class="wrap">
         <div class="lotto-frame-wrap">
-          <iframe id="lottoFrame" class="lotto-frame" title="로또 당첨 확인 웹페이지" src="./lotto.html?v=73" loading="lazy" scrolling="no" allow="camera"></iframe>
+          <iframe id="lottoFrame" class="lotto-frame" title="로또 당첨 확인 웹페이지" src="./lotto.html?v=77" loading="lazy" scrolling="no" allow="camera"></iframe>
         </div>
       </section>
     </section>
@@ -909,7 +908,17 @@ service cloud.firestore {
       state.lottoResults = draws;
       state.lottoIframeDraws = draws;
       state.lotto = { ...(state.lotto && !Array.isArray(state.lotto) ? state.lotto : {}), results: draws, draws, updatedAt: new Date().toISOString() };
-      saveLocalData(true);
+      if(!msg.syncId){saveLocalData(true);return}
+      const reply=status=>event.source.postMessage({type:'LOTTO_SAVE_STATUS',id:msg.syncId,status},event.origin==='null'?'*':event.origin);
+      try{
+        saveLocalData(false);
+        const ref=userDocRef();
+        if(!ref){reply('기기 저장 완료 · 로그인 후 다시 눌러 동기화하세요.');return}
+        reply('기기 저장 완료 · Firebase 저장 확인 중…');
+        setDoc(ref,{lottoResults:draws,lottoIframeDraws:draws,lotto:{results:draws,draws,updatedAt:new Date().toISOString()},cloudUpdatedAt:serverTimestamp()},{merge:true})
+          .then(()=>reply('기기 및 Firebase 저장 완료')).catch(()=>reply('기기 저장 완료 · Firebase 저장 실패. 로그인과 연결을 확인하세요.'));
+      }catch(e){reply('로또 기기 저장 완료 · 블로그 동기화 실패')}
+
     });
 
     function setStatus(element, type, title, message) {
@@ -1945,7 +1954,7 @@ let link=document.createElement('a');link.href=url;link.download='009_통합가�
   </script>
 <script id="lotto-section-loader">
     (function () {
-      var LOTTO_FRAME_SRC = "./lotto.html?v=73";
+      var LOTTO_FRAME_SRC = "./lotto.html?v=77";
 
       function getSafePostMessageOrigin() {
         return window.location.origin && window.location.origin !== "null" ? window.location.origin : "*";
@@ -1997,7 +2006,7 @@ let link=document.createElement('a');link.href=url;link.download='009_통합가�
         if (forceReload || !frame.getAttribute("src")) {
           frame.removeAttribute("srcdoc");
           frame.dataset.resizeBound = "";
-          frame.src = forceReload ? "./lotto.html?v=73&reload=" + Date.now() : LOTTO_FRAME_SRC;
+          frame.src = forceReload ? "./lotto.html?v=77&reload=" + Date.now() : LOTTO_FRAME_SRC;
         }
         frame.onload = function () {
           resizeLottoFrame();
