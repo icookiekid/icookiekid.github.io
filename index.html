@@ -406,7 +406,22 @@
       .num-row { grid-template-columns: repeat(3, minmax(0,1fr)); }
       .num-row .bonus-field { grid-column: 1 / -1; }
     }
-  </style>
+  [hidden]{display:none!important}
+@media(min-width:821px){.mobile-login-btn{display:none}}
+.nav-btn,.mobile-login-btn{white-space:nowrap}
+#page-firebase .actions{flex-wrap:wrap}
+#page-firebase .panel{min-width:0}
+#page-firebase .btn{white-space:normal}
+#page-firebase .grid-2{align-items:start}
+#sync78{display:block;width:100%;border:0;background:#f2eee6;color:#7a4a19;padding:5px;font-size:13px;font-weight:700;cursor:pointer}
+#sync78[data-level=good]{background:#e2f4eb;color:#116248}
+#sync78[data-level=bad]{background:#fff0ef;color:#9d2929}
+.nav-btn[data-active=true],.mobile-login-btn[data-active=true]{background:#086b51;color:white}
+#stay78{width:19px;height:19px;accent-color:#116248;vertical-align:middle}
+#conflict78{background:#fff4e3;padding:14px;border-radius:14px;overflow-wrap:anywhere}
+#authStatus,#cloudStatus{overflow-wrap:anywhere}
+@media(max-width:480px){.nav{gap:5px}.nav .logo{font-size:15px}.nav .mobile-login-btn{font-size:12px;padding:8px;white-space:nowrap}}
+</style>
 </head>
 <body>
   <header>
@@ -416,7 +431,7 @@
         <span>나의 개인 공간</span>
       </button>
       <button class="mobile-menu-btn" type="button" id="mobileMenuBtn" aria-label="메뉴 열기" aria-expanded="false">☰</button>
-      <button class="mobile-login-btn" type="button" data-go="firebase">로그인</button>
+      <button class="mobile-login-btn" type="button" data-go="firebase">확인 중</button>
       <nav id="topMenu" class="menu" aria-label="주요 메뉴">
         <button type="button" draggable="true" data-menu="home" data-go="home">홈</button>
         <button type="button" draggable="true" data-menu="diary" data-go="diary">일기</button>
@@ -425,10 +440,11 @@
         <button type="button" draggable="true" data-menu="archive" data-go="archive">기록</button>
         <button type="button" draggable="true" data-menu="profile" data-go="profile">프로필</button>
         <button type="button" draggable="true" data-menu="lotto" data-go="lotto">로또</button>
-        <button type="button" draggable="true" data-menu="firebase" data-go="firebase">Firebase</button>
+        <button type="button" draggable="true" data-menu="firebase" data-go="firebase">계정</button>
       </nav>
-      <button class="nav-btn" type="button" data-go="firebase">동기화 상태</button>
+      <button class="nav-btn" type="button" data-go="firebase">확인 중</button>
     </div>
+    <button type="button" id="sync78" data-go="firebase" aria-live="polite">로그인 확인 중…</button>
   </header>
 
   <main>
@@ -591,7 +607,7 @@
 
       <section class="wrap">
         <div class="lotto-frame-wrap">
-          <iframe id="lottoFrame" class="lotto-frame" title="로또 당첨 확인 웹페이지" src="./lotto.html?v=77" loading="lazy" scrolling="no" allow="camera"></iframe>
+          <iframe id="lottoFrame" class="lotto-frame" title="로또 당첨 확인 웹페이지" src="./lotto.html?v=78" loading="lazy" scrolling="no" allow="camera"></iframe>
         </div>
       </section>
     </section>
@@ -605,62 +621,42 @@
       </div>
       <section class="wrap grid-2">
         <div class="panel">
-          <h2>1. Firebase 설정 상태</h2>
-          <div id="firebaseStatus" class="status-box warn"><strong>확인 중</strong><span>firebaseConfig 값을 확인하고 있습니다.</span></div>
-          <h3>index.html에서 수정할 곳</h3>
-          <p class="small">아래와 같은 <b>const firebaseConfig</b> 부분에 Firebase 웹 앱 등록 화면에서 받은 값을 그대로 붙여넣으시면 됩니다.</p>
-          <pre class="codebox">const firebaseConfig = {
-  apiKey: "여기에_apiKey_붙여넣기",
-  authDomain: "여기에_authDomain_붙여넣기",
-  projectId: "여기에_projectId_붙여넣기",
-  storageBucket: "여기에_storageBucket_붙여넣기",
-  messagingSenderId: "여기에_messagingSenderId_붙여넣기",
-  appId: "여기에_appId_붙여넣기"
-};</pre>
-          <h3>Firestore 보안 규칙</h3>
-          <pre class="codebox">rules_version = '2';
-service cloud.firestore {
-  match /databases/{database}/documents {
-    match /users/{userId}/{document=**} {
-      allow read, write: if request.auth != null && request.auth.uid == userId;
-    }
-  }
-}</pre>
-        </div>
-        <div class="panel">
-          <h2>2. 로그인</h2>
+          <h2>계정</h2>
+          <div id="authStatus" class="status-box" role="status">저장된 로그인 확인 중…</div>
           <form id="authForm" class="form-grid" autocomplete="on">
             <div class="full"><label for="authEmail">이메일</label><input id="authEmail" type="email" autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false" enterkeyhint="next" placeholder="이메일" /></div>
             <div class="full"><label for="authPassword">비밀번호</label><input id="authPassword" type="password" autocomplete="current-password" enterkeyhint="go" placeholder="비밀번호 6자리 이상" /></div>
+            <div class="full"><label><input type="checkbox" id="stay78" checked> 로그인 상태 유지</label><p class="small">개인 기기에서만 선택하세요. 해제하면 이번 브라우저 세션에만 로그인합니다.</p></div>
             <div class="full actions">
-              <button class="btn btn-green" type="button" id="signInBtn">로그인</button>
-              <button class="btn btn-outline" type="button" id="signOutBtn">로그아웃</button>
-            </div>
-            <div class="full auth-mobile-actions">
-              <button class="btn btn-green" type="submit" id="mobileSubmitLoginBtn">모바일에서 로그인 실행</button>
+              <button class="btn btn-green" type="submit" id="signInBtn" disabled>로그인</button>
+              <button class="btn btn-outline" type="button" id="signOutBtn" hidden>이 기기에서 로그아웃</button>
             </div>
           </form>
-          <div class="auth-help-box">개인 블로그 보안을 위해 화면의 회원가입 버튼은 제거했습니다. Firebase 콘솔에서 미리 만든 계정으로만 로그인하세요. 모바일에서는 상단의 <b>로그인</b> 버튼을 누른 뒤 이메일과 비밀번호를 입력하고 <b>로그인</b> 또는 <b>모바일에서 로그인 실행</b>을 누르시면 됩니다.</div>
-          <div id="authStatus" class="status-box"><strong>로그인 상태</strong><span>아직 로그인하지 않았습니다.</span></div>
-          <h2>3. 수동 동기화</h2>
+          <div id="firebaseStatus" class="status-box warn">연결 준비 중</div>
+        </div>
+        <div class="panel">
+          <h2>자동 동기화</h2>
+          <div id="cloudStatus" class="status-box" role="status">연결 확인 중…</div>
+          <p class="small">같은 계정으로 로그인한 기기끼리 변경을 공유합니다. 서버에 저장되기 전에는 브라우저 데이터를 지우지 마세요. 오프라인 변경은 이 기기에 남습니다.</p>
+          <div id="conflict78" hidden><strong>동시에 수정된 항목</strong><p id="diff78"></p>
+            <p>아래 선택은 표시된 충돌 전체에 적용됩니다. 나머지 변경은 함께 저장합니다.</p>
+            <button class="btn btn-outline" data-resolve78="local">이 기기 값 유지</button>
+            <button class="btn btn-outline" data-resolve78="remote">서버 값 유지</button></div>
           <div class="actions">
-            <button class="btn btn-blue" type="button" id="saveCloudBtn">현재 데이터를 Firestore에 저장</button>
-            <button class="btn btn-secondary" type="button" id="loadCloudBtn">Firestore 데이터 가져오기</button>
-            <button class="btn btn-danger" type="button" id="clearLocalDataBtn">이 기기 로컬데이터 삭제</button>
+            <button id="retry78" class="btn btn-blue" hidden>연결 다시 확인</button>
+            <button id="import78" class="btn btn-outline" hidden>이전 버전 자료 가져오기</button>
+            <button id="guest78" class="btn btn-outline" hidden>비로그인 자료 가져오기</button>
+            <button id="clear78" class="btn btn-danger" hidden>비로그인 자료 삭제</button>
           </div>
-          <div id="cloudStatus" class="status-box"><strong>저장 상태</strong><span>로컬 저장은 즉시 작동합니다. 로그인 후 Firestore 저장을 사용할 수 있습니다. 공용 PC에서는 로그아웃 후 로컬데이터 삭제를 권장합니다.</span></div>
         </div>
       </section>
       <section class="wrap">
         <div class="panel">
-          <h2>초보자용 다음 작업 순서</h2>
-          <ol>
-            <li>Firebase 콘솔에서 Authentication → Sign-in method → Email/Password를 사용 설정합니다.</li>
-            <li>Firestore Database를 생성합니다. 처음 테스트는 가까운 위치와 테스트 모드로 시작해도 되지만, 위 보안 규칙을 꼭 게시합니다.</li>
-            <li>이 파일의 <b>const firebaseConfig</b> 값만 실제 값으로 교체합니다.</li>
-            <li>GitHub 저장소 <b>icookiekid.github.io</b>의 기존 <b>index.html</b>을 이 파일로 교체합니다.</li>
-            <li>개인용 계정은 Firebase 콘솔 Authentication에서 먼저 만든 뒤, 주소 <b>https://icookiekid.github.io/</b>에서 로그인 → 메모 저장 → 다른 기기 로그인 테스트를 합니다.</li>
-          </ol>
+          <h2>PC와 휴대폰에서 이어 쓰기</h2>
+          <ol><li>두 기기에서 같은 이메일로 로그인하고 상단의 ‘동기화 완료’를 확인하세요.</li>
+          <li>이전 버전에서 이 브라우저에만 저장한 자료가 있으면 원래 사용하던 기기에서 ‘이전 버전 자료 가져오기’를 한 번 누르세요. 이미 서버에 있는 자료는 가져올 필요가 없습니다.</li>
+          <li>같은 항목을 동시에 편집한 경우 계정 화면에서 유지할 값을 선택하세요. 저장되지 않은 입력은 기기 간에 공유되지 않습니다.</li>
+          <li>공용 기기에서는 로그인 유지 선택을 해제하고 동기화 완료 후 로그아웃하세요.</li></ol>
         </div>
       </section>
     </section>
@@ -686,7 +682,7 @@ service cloud.firestore {
     let onAuthStateChanged = null;
     let getFirestore = null;
     let doc = null;
-    let getDoc = null;
+    let onSnapshot,runTransaction;
     let setDoc = null;
     let serverTimestamp = null;
     let firebaseSdkLoaded = false;
@@ -718,7 +714,7 @@ service cloud.firestore {
           onAuthStateChanged = authModule.onAuthStateChanged;
           getFirestore = firestoreModule.getFirestore;
           doc = firestoreModule.doc;
-          getDoc = firestoreModule.getDoc;
+          onSnapshot=firestoreModule.onSnapshot;runTransaction=firestoreModule.runTransaction;
           setDoc = firestoreModule.setDoc;
           serverTimestamp = firestoreModule.serverTimestamp;
           firebaseSdkLoaded = true;
@@ -745,9 +741,9 @@ service cloud.firestore {
       appId: "1:1059572182395:web:cf28784aa3bcf2cfb221de"
     };
 
-    const STORAGE_KEY = "personal_blog_single_index_v24";
-    const MENU_KEY = "personal_blog_menu_order_v24";
-    const LOTTO_IFRAME_STORAGE_KEY = "lotto_checker_draws_v1";
+    const LEGACY78="personal_blog_single_index_v24", STORAGE_KEY="main-blog:guest:78";
+    const MENU_KEY = "main-blog:guest:menu78";
+    const LOTTO_IFRAME_STORAGE_KEY = "lotto_checker_draws_v1:guest";
     // 기존 로또 전체 회차 데이터는 사용자의 현재 파일 안에 있을 수 있습니다.
     // 이 Firebase 연결 중심 버전은 잘못된 번호를 임의로 넣지 않기 위해 기본 회차 데이터를 비워둡니다.
     // 로또 섹션에서 새 회차를 추가하면 그 데이터 기준으로 제외추출/포함추출이 계산됩니다.
@@ -816,7 +812,7 @@ service cloud.firestore {
 
     function normalizeWholeState(source) {
       const baseState = structuredClone(defaultData);
-      const raw = source || {};
+      const raw = structuredClone(source || {});
       const lottoDraws = getLottoDrawsFromAnySource(raw);
       const merged = {
         ...baseState,
@@ -835,50 +831,14 @@ service cloud.firestore {
       return merged;
     }
 
-    function loadLocalData() {
+    function loadLocalData(key=STORAGE_KEY) {
       try {
-        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+        const saved = JSON.parse(localStorage.getItem(key) || "null");
         if (!saved) return normalizeWholeState(defaultData);
         return normalizeWholeState(saved);
       } catch (error) {
         console.warn("로컬 데이터 읽기 오류", error);
         return normalizeWholeState(defaultData);
-      }
-    }
-
-    function saveLocalData(shouldCloudSave = true) {
-      state.updatedAt = new Date().toISOString();
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      localStorage.setItem(MENU_KEY, JSON.stringify(state.menuOrder || defaultData.menuOrder));
-      renderAll();
-      if (shouldCloudSave) scheduleCloudSave();
-    }
-
-
-    function syncLottoLocalStorageIntoState() {
-      try {
-        const raw = localStorage.getItem(LOTTO_IFRAME_STORAGE_KEY);
-        if (!raw) return;
-        const localDraws = normalizeLottoDrawsForSync(JSON.parse(raw));
-        if (!localDraws.length) return;
-        state.lottoResults = localDraws;
-        state.lottoIframeDraws = localDraws;
-        state.lotto = { ...(state.lotto && !Array.isArray(state.lotto) ? state.lotto : {}), results: localDraws, draws: localDraws, updatedAt: new Date().toISOString() };
-      } catch (error) {
-        console.warn("로또 iframe localStorage 읽기 실패", error);
-      }
-    }
-
-    function syncStateLottoIntoLocalStorage() {
-      try {
-        const draws = getLottoDrawsFromAnySource(state);
-        if (!draws.length) return;
-        localStorage.setItem(LOTTO_IFRAME_STORAGE_KEY, JSON.stringify(draws));
-        state.lottoResults = draws;
-        state.lottoIframeDraws = draws;
-        state.lotto = { ...(state.lotto && !Array.isArray(state.lotto) ? state.lotto : {}), results: draws, draws, updatedAt: new Date().toISOString() };
-      } catch (error) {
-        console.warn("로또 iframe localStorage 쓰기 실패", error);
       }
     }
 
@@ -902,23 +862,15 @@ service cloud.firestore {
       if (origin && origin !== "null" && event.origin !== origin) return;
       if (frame && frame.contentWindow && event.source !== frame.contentWindow) return;
       const msg = event.data || {};
+      if(msg.scope!==(currentUser?.uid||'guest'))return;
       if (msg.source !== "PERSONAL_BLOG_LOTTO_FRAME" || msg.type !== "LOTTO_DRAWS_UPDATED") return;
       const draws = normalizeLottoDrawsForSync(msg.draws || []);
       if (!draws.length) return;
       state.lottoResults = draws;
       state.lottoIframeDraws = draws;
       state.lotto = { ...(state.lotto && !Array.isArray(state.lotto) ? state.lotto : {}), results: draws, draws, updatedAt: new Date().toISOString() };
-      if(!msg.syncId){saveLocalData(true);return}
-      const reply=status=>event.source.postMessage({type:'LOTTO_SAVE_STATUS',id:msg.syncId,status},event.origin==='null'?'*':event.origin);
-      try{
-        saveLocalData(false);
-        const ref=userDocRef();
-        if(!ref){reply('기기 저장 완료 · 로그인 후 다시 눌러 동기화하세요.');return}
-        reply('기기 저장 완료 · Firebase 저장 확인 중…');
-        setDoc(ref,{lottoResults:draws,lottoIframeDraws:draws,lotto:{results:draws,draws,updatedAt:new Date().toISOString()},cloudUpdatedAt:serverTimestamp()},{merge:true})
-          .then(()=>reply('기기 및 Firebase 저장 완료')).catch(()=>reply('기기 저장 완료 · Firebase 저장 실패. 로그인과 연결을 확인하세요.'));
-      }catch(e){reply('로또 기기 저장 완료 · 블로그 동기화 실패')}
-
+      saveLocalData();
+      if(msg.syncId)event.source.postMessage({type:'LOTTO_SAVE_STATUS',id:msg.syncId,status:session?'기기 저장 완료 · 상단에서 동기화 상태를 확인하세요.':'기기에만 저장했습니다.'},event.origin==='null'?'*':event.origin);
     });
 
     function setStatus(element, type, title, message) {
@@ -1047,7 +999,7 @@ service cloud.firestore {
         event.preventDefault();
         const editId = editState.diary;
         const previous = editId ? state.diary.find((item) => item.id === editId) : null;
-        const photo = await fileToDataUrl($("#diaryPhoto"));
+        const owner=session;const photo = await fileToDataUrl($("#diaryPhoto"));if(owner!==session)return;
         const payload = {
           id: editId || uid(),
           date: $("#diaryDate").value,
@@ -1093,7 +1045,7 @@ service cloud.firestore {
         event.preventDefault();
         const editId = editState.records;
         const previous = editId ? state.records.find((item) => item.id === editId) : null;
-        const photo = await fileToDataUrl($("#recordPhoto"));
+        const owner=session;const photo = await fileToDataUrl($("#recordPhoto"));if(owner!==session)return;
         const payload = {
           id: editId || uid(),
           category: $("#recordCategory").value,
@@ -1454,26 +1406,12 @@ function initLotto() {
       return { email, password };
     }
 
-    async function ensureAuthPersistence() {
-      if (!auth) return;
-      try {
-        await setPersistence(auth, browserLocalPersistence);
-      } catch (primaryError) {
-        try {
-          await setPersistence(auth, browserSessionPersistence);
-        } catch (fallbackError) {
-          console.warn("Firebase auth persistence 설정 실패", primaryError, fallbackError);
-        }
-      }
+    async function ensureAuthPersistence(){
+      const stay=$('#stay78').checked
+      await setPersistence(auth,stay?browserLocalPersistence:browserSessionPersistence)
+      localStorage.setItem('main-blog:stay',stay?'local':'session')
     }
-
-    function setAuthButtonsBusy(isBusy) {
-      ["#signInBtn", "#signOutBtn", "#mobileSubmitLoginBtn"].forEach((selector) => {
-        const btn = $(selector);
-        if (btn) btn.disabled = !!isBusy;
-      });
-    }
-
+    function setAuthButtonsBusy(v){authBusy=v;authUI()}
     async function ensureFirebaseReadyForAuth() {
       if (auth) return true;
       setStatus($("#authStatus"), "warn", "로그인 준비 중", "Firebase 로그인 기능을 준비하고 있습니다. 잠시만 기다려 주세요.");
@@ -1500,7 +1438,7 @@ function initLotto() {
       try {
         await ensureAuthPersistence();
         await signInWithEmailAndPassword(auth, fields.email, fields.password);
-        setStatus($("#authStatus"), "good", "로그인 완료", "Firestore 동기화를 사용할 수 있습니다.");
+        if(currentUser)setStatus($("#authStatus"),"good","로그인됨",currentUser.email);
       } catch (error) {
         console.error(error);
         setStatus($("#authStatus"), "bad", "로그인 실패", getFriendlyAuthMessage(error));
@@ -1511,6 +1449,7 @@ function initLotto() {
 
     async function initFirebase() {
       if (!isFirebaseConfigReady()) {
+        authPhase='설정 필요';authUI();
         setStatus($("#firebaseStatus"), "warn", "Firebase 설정값 필요", "index.html 안의 const firebaseConfig 값을 실제 값으로 교체해주세요.");
         setStatus($("#homeSyncStatus"), "warn", "로컬 저장 모드", "현재는 이 브라우저에만 저장됩니다. firebaseConfig 입력 후 로그인하면 Firestore 동기화가 됩니다.");
         return;
@@ -1521,7 +1460,6 @@ function initLotto() {
         app = initializeApp(firebaseConfig);
         auth = getAuth(app);
         db = getFirestore(app);
-        await ensureAuthPersistence();
         const hostWarning = getLoginHostWarning();
         if (hostWarning) {
           setStatus($("#firebaseStatus"), "warn", "미리보기 주소 주의", hostWarning);
@@ -1529,24 +1467,10 @@ function initLotto() {
         } else {
           setStatus($("#firebaseStatus"), "good", "Firebase 초기화 완료", "Authentication과 Firestore를 사용할 준비가 되었습니다.");
         }
-        onAuthStateChanged(auth, async (user) => {
-          currentUser = user;
-          if (user) {
-            setStatus($("#authStatus"), "good", "로그인 중", `${user.email} 계정으로 로그인했습니다.`);
-            setStatus($("#homeSyncStatus"), "good", "Firestore 동기화 가능", `${user.email} 계정 데이터와 동기화할 수 있습니다.`);
-            await loadFromCloud(false);
-          } else {
-            const hostWarning = getLoginHostWarning();
-            if (hostWarning) {
-              setStatus($("#authStatus"), "warn", "GitHub 주소에서 로그인", hostWarning);
-            } else {
-              setStatus($("#authStatus"), "warn", "로그아웃 상태", "로그인 후 Firestore 동기화를 사용할 수 있습니다.");
-            }
-            setStatus($("#homeSyncStatus"), "warn", "로컬 저장 모드", "로그인 전에는 이 브라우저에만 저장됩니다.");
-          }
-        });
+        unsubscribeAuth=onAuthStateChanged(auth,account78,()=>{authPhase='인증 오류';authUI();syncStatus('인증 확인 실패','','bad')});
       } catch (error) {
         console.error(error);
+        authPhase='연결 실패';authUI();syncStatus('로그인 확인 실패','연결 후 새로고침하세요.','bad')
         const detail = error && error.message ? error.message : "설정값, 인터넷 연결, Firebase SDK 로드 상태를 확인해 주세요.";
         setStatus($("#firebaseStatus"), "bad", "Firebase 초기화 실패", detail);
         setStatus($("#authStatus"), "bad", "로그인 준비 실패", "Firebase 로그인 기능을 불러오지 못했습니다. GitHub 주소에서 새로고침한 뒤 다시 시도해 주세요.");
@@ -1558,129 +1482,272 @@ function initLotto() {
       return doc(db, "users", currentUser.uid, "blogData", "main");
     }
 
-    async function saveToCloud(showMessage = true) {
-      const ref = userDocRef();
-      if (!ref) {
-        if (showMessage) setStatus($("#cloudStatus"), "warn", "저장 불가", "먼저 Firebase 설정값 입력 후 로그인해주세요.");
-        return;
-      }
-      try {
-        syncLottoLocalStorageIntoState();
-        const lottoDraws = getLottoDrawsFromAnySource(state);
-        const payload = {
-          ...state,
-          lottoResults: lottoDraws,
-          lottoIframeDraws: lottoDraws,
-          lotto: { ...(state.lotto && !Array.isArray(state.lotto) ? state.lotto : {}), results: lottoDraws, draws: lottoDraws, updatedAt: new Date().toISOString() },
-          cloudUpdatedAt: serverTimestamp()
-        };
-        await setDoc(ref, payload, { merge: true });
-        if (showMessage) setStatus($("#cloudStatus"), "good", "Firestore 저장 완료", "현재 로컬 데이터가 Firestore에 저장되었습니다. 로또 iframe 데이터도 함께 저장했습니다.");
-      } catch (error) {
-        console.error(error);
-        if (showMessage) setStatus($("#cloudStatus"), "bad", "Firestore 저장 실패", error.message || "보안 규칙과 설정값을 확인해주세요.");
-      }
-    }
-
-    async function loadFromCloud(showMessage = true) {
-      const ref = userDocRef();
-      if (!ref) {
-        if (showMessage) setStatus($("#cloudStatus"), "warn", "가져오기 불가", "먼저 Firebase 설정값 입력 후 로그인해주세요.");
-        return;
-      }
-      try {
-        const snap = await getDoc(ref);
-        if (snap.exists()) {
-          const cloud = snap.data();
-          delete cloud.cloudUpdatedAt;
-          state = normalizeWholeState(cloud);
-          syncStateLottoIntoLocalStorage();
-          saveLocalData(false);
-          applyMenuOrder();
-          pushLottoDrawsToIframe();
-          if (showMessage) setStatus($("#cloudStatus"), "good", "Firestore 가져오기 완료", "Firestore 데이터를 이 브라우저로 불러왔습니다. 로또 데이터도 iframe에 반영했습니다.");
-        } else {
-          await saveToCloud(false);
-          if (showMessage) setStatus($("#cloudStatus"), "good", "새 데이터 생성", "Firestore에 기존 데이터가 없어 현재 로컬 데이터를 새로 저장했습니다.");
-        }
-      } catch (error) {
-        console.error(error);
-        if (showMessage) setStatus($("#cloudStatus"), "bad", "Firestore 가져오기 실패", error.message || "보안 규칙과 설정값을 확인해주세요.");
-      }
-    }
-
-    function scheduleCloudSave() {
-      if (!currentUser || !db) return;
-      clearTimeout(cloudSaveTimer);
-      cloudSaveTimer = setTimeout(() => saveToCloud(false), 900);
-    }
-
-    function initAuthButtons() {
-      const authForm = $("#authForm");
-      if (authForm && !authForm.dataset.bound) {
-        authForm.dataset.bound = "1";
-        authForm.addEventListener("submit", (event) => {
-          event.preventDefault();
-          setStatus($("#authStatus"), "warn", "로그인 버튼 작동", "입력값을 확인하고 Firebase 로그인을 준비합니다.");
-          handleSignIn();
-        });
-      }
-      const signInBtn = $("#signInBtn");
-      if (signInBtn && !signInBtn.dataset.bound) {
-        signInBtn.dataset.bound = "1";
-        signInBtn.addEventListener("click", () => {
-          setStatus($("#authStatus"), "warn", "로그인 버튼 작동", "입력값을 확인하고 Firebase 로그인을 준비합니다.");
-          handleSignIn();
-        });
-      }
-      const authPassword = $("#authPassword");
-      if (authPassword && !authPassword.dataset.bound) {
-        authPassword.dataset.bound = "1";
-        authPassword.addEventListener("keydown", (event) => {
-          if (event.key === "Enter") {
-            event.preventDefault();
-            setStatus($("#authStatus"), "warn", "로그인 버튼 작동", "입력값을 확인하고 Firebase 로그인을 준비합니다.");
-            handleSignIn();
-          }
-        });
-      }
-      const signOutBtn = $("#signOutBtn");
-      if (signOutBtn && !signOutBtn.dataset.bound) {
-        signOutBtn.dataset.bound = "1";
-        signOutBtn.addEventListener("click", async () => {
-          if (!auth && !(await ensureFirebaseReadyForAuth())) return;
-          try {
-            await signOut(auth);
-            setStatus($("#authStatus"), "warn", "로그아웃 완료", "이제 로컬 저장 모드로 작동합니다.");
-          } catch (error) {
-            setStatus($("#authStatus"), "bad", "로그아웃 실패", getFriendlyAuthMessage(error));
-          }
-        });
-      }
-      const saveCloudBtn = $("#saveCloudBtn");
-      if (saveCloudBtn && !saveCloudBtn.dataset.bound) {
-        saveCloudBtn.dataset.bound = "1";
-        saveCloudBtn.addEventListener("click", () => saveToCloud(true));
-      }
-      const loadCloudBtn = $("#loadCloudBtn");
-      if (loadCloudBtn && !loadCloudBtn.dataset.bound) {
-        loadCloudBtn.dataset.bound = "1";
-        loadCloudBtn.addEventListener("click", () => loadFromCloud(true));
-      }
-      const clearLocalDataBtn = $("#clearLocalDataBtn");
-      if (clearLocalDataBtn && !clearLocalDataBtn.dataset.bound) {
-        clearLocalDataBtn.dataset.bound = "1";
-        clearLocalDataBtn.addEventListener("click", () => {
-          if (!confirm("이 기기에 저장된 임시 로컬 데이터를 삭제할까요? Firestore 서버 데이터는 삭제되지 않습니다.")) return;
-          try {
-            [STORAGE_KEY, MENU_KEY, LOTTO_IFRAME_STORAGE_KEY].forEach((key) => localStorage.removeItem(key));
-            setStatus($("#cloudStatus"), "good", "로컬데이터 삭제 완료", "이 브라우저에 남아 있던 임시 저장 데이터를 삭제했습니다. 페이지를 새로고침하면 기본 상태로 다시 시작합니다.");
-          } catch (error) {
-            setStatus($("#cloudStatus"), "bad", "로컬데이터 삭제 실패", error.message || "브라우저 저장소 접근을 확인해 주세요.");
-          }
-        });
-      }
-    }
+let session=null,authBusy=false,authPhase='확인 중',manualExit=false,unsubscribeAuth=null
+const dirtyForms=new Set()
+const canonical=s=>({
+ diary:s.diary||[],memos:s.memos||[],records:s.records||[],profile:s.profile||defaultData.profile,
+ menuOrder:s.menuOrder||defaultData.menuOrder,book75:s.book75||null,lottoResults:s.lottoResults||[]
+})
+const copy78=x=>JSON.parse(JSON.stringify(x))
+function stable78(x){
+ if(Array.isArray(x))return x.map(stable78)
+ if(x&&typeof x==='object')return Object.fromEntries(Object.keys(x).sort().map(k=>[k,stable78(x[k])]))
+ return x
+}
+const equal78=(a,b)=>JSON.stringify(stable78(a))===JSON.stringify(stable78(b))
+function merge78(base,mine,theirs,choice=''){
+ const issues=[]
+ function pick(a,b,c,name){
+   if(equal78(b,c)||equal78(a,c))return b
+   if(equal78(a,b))return c
+   issues.push(name)
+   return choice==='local'?b:c
+ }
+ function combine(a,b,c,key,title){
+   const make=rows=>new Map(rows.map(r=>[r[key],r]))
+   const A=make(a),B=make(b),C=make(c)
+   if([A,B,C].some(m=>m.has(undefined))||A.size!==a.length||B.size!==b.length||C.size!==c.length)return pick(a,b,c,title)
+   const out=[]
+   for(const id of new Set([...B.keys(),...C.keys(),...A.keys()])){
+     const row=B.get(id)||C.get(id)||A.get(id)
+     const x=pick(A.get(id),B.get(id),C.get(id),title+' '+String(row.title||row.name||row.desc||row.date||id).slice(0,45))
+     if(x)out.push(x)
+   }
+   return out
+ }
+ const result={}
+ for(const [k,title] of Object.entries({diary:'일기',memos:'메모',records:'기록',lottoResults:'로또'}))
+   result[k]=combine(base[k],mine[k],theirs[k],k==='lottoResults'?'round':'id',title)
+ result.lottoResults.sort((a,b)=>b.round-a.round)
+ result.profile=pick(base.profile,mine.profile,theirs.profile,'프로필')
+ result.menuOrder=pick(base.menuOrder,mine.menuOrder,theirs.menuOrder,'메뉴 순서')
+ if(base.book75&&mine.book75&&theirs.book75&&base.book75!==mine.book75&&base.book75!==theirs.book75&&mine.book75!==theirs.book75){
+   const [a,b,c]=[base,mine,theirs].map(x=>JSON.parse(x.book75))
+   const items=combine(a.items,b.items,c.items,'id','가계부')
+   const ids=new Map(items.map(r=>[r.id,r])),keys=new Set()
+   const invalid=items.some(r=>{
+     if([r.cat,r.card,r.bank,r.to].some(id=>id&&!ids.has(id)))return true
+     if(r.card&&ids.get(r.card).type!==(r.kind==='거래내역'?'체크':'신용'))return true
+     let key
+     if(['카드설정','계좌설정','분류설정'].includes(r.kind))key=[r.kind,r.name]
+     if(['예산','청구확정'].includes(r.kind))key=[r.kind,r.card||r.cat,r.bill]
+     if(!key)return false
+     const s=JSON.stringify(key);if(keys.has(s))return true;keys.add(s);return false
+   })
+   result.book75=invalid?pick(base.book75,mine.book75,theirs.book75,'가계부 전체 (연결 또는 중복 충돌)'):JSON.stringify({day:pick(a.day,b.day,c.day,'월급날'),items})
+ }else result.book75=pick(base.book75,mine.book75,theirs.book75,'가계부 전체')
+ return {result,issues}
+}
+function syncStatus(title,detail='',level='warn'){
+ const el=$('#sync78');el.textContent=title;el.dataset.level=level
+ for(const id of ['#homeSyncStatus','#cloudStatus'])setStatus($(id),level,title,detail)
+}
+function authUI(){
+ const active=!!currentUser
+ for(const el of $$('.mobile-login-btn,.nav-btn')){
+   el.textContent=authBusy?'로그인 중…':active?'● 로그인됨':authPhase
+   el.dataset.active=String(active);el.title=active?currentUser.email:'로그인 및 동기화'
+ }
+ $('#stay78').parentElement.parentElement.hidden=active;for(const id of ['#authEmail','#authPassword','#stay78'])$(id).parentElement.hidden=active
+ $('#signInBtn').textContent=authBusy?'로그인 중…':'로그인';$('#signInBtn').hidden=active;$('#signInBtn').disabled=authBusy||!auth||authPhase==='확인 중'
+ $('#signOutBtn').hidden=!active
+ $('#retry78').hidden=!active
+ $('#import78').hidden=!active||!localStorage.getItem(LEGACY78)
+ $('#guest78').hidden=!active||!localStorage.getItem(STORAGE_KEY)
+ $('#clear78').hidden=active
+}
+function isLive(s){return session===s&&auth?.currentUser?.uid===s.uid}
+function persist78(s){
+ const payload={base:s.base,local:s.pending?canonical(state):null}
+ localStorage.setItem(s.key,JSON.stringify(payload))
+}
+function saveLocalData(){
+ state.updatedAt=new Date().toISOString()
+ const s=session
+ try{
+   if(s){
+     if(!isLive(s))throw Error('계정 변경 중')
+     s.pending=true;s.seq++;persist78(s)
+     syncStatus(navigator.onLine?'저장 대기':'오프라인 · 저장 대기','기기에 보관 중입니다.')
+     schedule78(s)
+   }else{
+     localStorage.setItem(STORAGE_KEY,JSON.stringify(canonical(state)))
+     syncStatus('기기에만 저장','계정과 분리된 로컬 자료입니다.')
+   }
+ }catch(e){
+   syncStatus('기기 저장 실패','저장 공간과 브라우저 권한을 확인하세요.','bad')
+   throw e
+ }
+ renderAll()
+}
+function schedule78(s,ms=400){
+ clearTimeout(s.timer)
+ s.timer=setTimeout(()=>send78(s),ms)
+}
+function stop78(){
+ const s=session
+ if(s){s.off?.();clearTimeout(s.timer);clearTimeout(s.retry)}
+ session=null;$('#conflict78').hidden=true;$('#diff78').textContent=''
+}
+function apply78(next){
+ const lottoChanged=!equal78(state.lottoResults,next.lottoResults)
+ state=normalizeWholeState(next)
+ renderAll();applyMenuOrder()
+ if(lottoChanged)pushLottoDrawsToIframe()
+}
+function caught78(s,e){
+ if(!isLive(s))return
+ const denied=['permission-denied','unauthenticated'].includes(e.code)
+ syncStatus(denied?'접근 권한 확인':navigator.onLine?'동기화 실패':'오프라인 · 대기',String(e.code||e.message||'연결 오류')+' · 계정 화면에서 다시 시도할 수 있습니다.','bad')
+ if(e.code==='unauthenticated')setStatus($('#authStatus'),'warn','재로그인 필요','로그아웃한 뒤 다시 로그인하세요.')
+ if(!denied){clearTimeout(s.retry);s.retry=setTimeout(()=>listen78(s),15000)}
+}
+function listen78(s){
+ if(!isLive(s))return
+ clearTimeout(s.retry);s.off?.()
+ const generation=++s.generation
+ s.off=onSnapshot(s.ref,{includeMetadataChanges:true},snap=>{
+   if(!isLive(s)||generation!==s.generation||s.busy)return
+   if(snap.metadata.hasPendingWrites)return
+   if(snap.metadata.fromCache){syncStatus(navigator.onLine?'서버 확인 중':'오프라인 · 대기','서버 반영이 확인되지 않았습니다.');return}
+   try{
+     const remote=canonical(normalizeWholeState(snap.exists()?snap.data():defaultData))
+     s.ready=true
+     if(s.conflict){syncStatus('충돌 확인 필요','계정에서 보존할 값을 선택하세요.','bad');return}if(s.pending){schedule78(s,0);return}
+     if(dirtyForms.size&&!equal78(canonical(state),remote)){
+       s.deferred=remote;syncStatus('변경 수신 대기','입력 중인 항목을 저장하거나 취소하세요.');return
+     }
+     s.deferred=null;s.base=copy78(remote)
+     if(!equal78(canonical(state),remote))apply78(remote)
+     persist78(s)
+     syncStatus('동기화 완료','서버 확인 '+new Date().toLocaleTimeString('ko-KR'),'good')
+   }catch(e){caught78(s,e)}
+ },e=>caught78(s,e))
+}
+async function send78(s,resolution=null){
+ if(!isLive(s)||s.busy||!s.pending||!s.ready)return; if(s.conflict&&!resolution){syncStatus('충돌 확인 필요','계정에서 보존할 값을 선택하세요.','bad');return}
+ if(!navigator.onLine){syncStatus('오프라인 · 저장 대기','연결되면 자동으로 재시도합니다.');return}
+ const mine=copy78(canonical(state)),base=copy78(s.base),seq=s.seq
+ s.busy=true;syncStatus('저장 중…','서버에서 변경사항을 비교하고 있습니다.')
+ try{
+   const out=await runTransaction(db,async tx=>{
+     const snap=await tx.get(s.ref)
+     if(!isLive(s))throw Error('계정 변경')
+     const remote=canonical(normalizeWholeState(snap.exists()?snap.data():defaultData))
+     const approved=resolution&&equal78(resolution.remote,remote)&&equal78(resolution.mine,mine)
+     const {result,issues}=merge78(base,mine,remote,approved?resolution.choice:'')
+     if(issues.length&&!approved)return {remote,issues}
+     if(!equal78(remote,result)){
+       const now=new Date().toISOString()
+       const draws=result.lottoResults
+       const payload={...result,lottoIframeDraws:draws,lotto:{draws,results:draws,updatedAt:now},updatedAt:now,cloudUpdatedAt:serverTimestamp()}
+       tx.set(s.ref,payload,{merge:true})
+     }
+     return {result}
+   })
+   if(!isLive(s))return
+   s.busy=false
+   if(out.issues){
+     s.conflict={remote:out.remote,mine}
+     $('#diff78').textContent=out.issues.join(' · ')
+     $('#conflict78').hidden=false
+     syncStatus('충돌 확인 필요','계정 화면에서 보존할 내용을 선택하세요.','bad');return
+   }
+   s.conflict=null;$('#conflict78').hidden=true
+   s.base=copy78(out.result)
+   if(seq!==s.seq){
+     const rebased=merge78(mine,canonical(state),out.result,'local')
+     if(rebased.issues.length){s.base=mine}
+     else if(!dirtyForms.size)apply78(rebased.result)
+     else s.base=mine
+     persist78(s);schedule78(s,0);return
+   }
+   s.pending=false
+   if(dirtyForms.size&&!equal78(mine,out.result)){s.base=mine;s.deferred=out.result}
+   else if(!equal78(mine,out.result))apply78(out.result)
+   persist78(s)
+   syncStatus('서버 확인 중');listen78(s)
+ }catch(e){s.busy=false;caught78(s,e)}
+}
+function account78(user){
+ const prior=currentUser
+ if(prior&&prior.uid===user?.uid){authUI();return}
+ if(prior&&session&&!session.pending&&!session.busy){try{localStorage.removeItem(session.key)}catch{}}
+ stop78();currentUser=user;authPhase=prior&&!manualExit&&!user?'재로그인 필요':'로그인'
+ manualExit=false;authBusy=false;dirtyForms.clear()
+ resetDiaryForm();resetMemoForm();resetRecordForm();$('#authPassword').value=''
+ if(prior)$('#authEmail').value='';$('#book75').innerHTML='';window.resetBook78?.()
+ authUI()
+ if(!user){
+   state=loadLocalData();renderAll();applyMenuOrder()
+   setStatus($('#authStatus'),'warn',authPhase==='로그인'?'로그아웃 상태':authPhase,'이 기기의 로컬 자료만 표시합니다.')
+   syncStatus('기기에만 저장','로그인하면 계정 자료로 전환됩니다.')
+ }else{
+   const s=session={uid:user.uid,ref:userDocRef(),key:'main-blog:78:'+user.uid,seq:0,generation:0,ready:false,pending:false}
+   setStatus($('#authStatus'),'good','로그인됨',user.email||'계정 인증 완료')
+   syncStatus('서버 확인 중')
+   try{
+     const cache=JSON.parse(localStorage.getItem(s.key)||'null')
+     s.base=cache?.base||canonical(defaultData)
+     s.pending=!!cache?.local
+     state=normalizeWholeState(cache?.local||s.base)
+     renderAll();applyMenuOrder();listen78(s)
+   }catch(e){state=normalizeWholeState(defaultData);renderAll();syncStatus('기기 자료 확인 필요','기존 캐시를 읽을 수 없습니다.','bad')}
+ }
+ const frame=$('#lottoFrame')
+ if(frame){frame.dataset.resizeBound='';frame.src='./lotto.html?v=78&scope='+encodeURIComponent(user?.uid||'guest')}
+}
+function initAuthButtons(){
+ $('#stay78').checked=localStorage.getItem('main-blog:stay')!=='session'
+ authUI()
+ $('#authForm').onsubmit=e=>{e.preventDefault();if(!authBusy&&!currentUser)handleSignIn()}
+ $('#signOutBtn').onclick=async()=>{
+   if(session?.pending&&!confirm('아직 서버에 반영되지 않은 변경이 있습니다. 같은 계정으로 다시 로그인할 때 이어서 저장할까요?'))return
+   manualExit=true
+   try{await signOut(auth)}catch(e){manualExit=false;setStatus($('#authStatus'),'bad','로그아웃 실패',getFriendlyAuthMessage(e))}
+ }
+ $('#retry78').onclick=()=>{if(session){syncStatus('서버 확인 중');listen78(session)}}
+ $('#clear78').onclick=()=>{
+   if(!currentUser&&confirm('로그인하지 않고 저장한 이 브라우저의 자료를 지울까요?')){
+     for(const k of [STORAGE_KEY,MENU_KEY,LOTTO_IFRAME_STORAGE_KEY])localStorage.removeItem(k)
+     location.reload()
+   }
+ }
+ $('#guest78').onclick=$('#import78').onclick=e=>{
+   const s=session
+   if(!s?.ready||s.pending||dirtyForms.size||s.deferred)return alert('먼저 동기화와 입력을 마치세요.')
+   if(!confirm('이 브라우저의 이전 자료를 '+currentUser.email+' 계정과 합칠까요? 본인 자료인지 확인하세요.'))return
+   const legacy=e.currentTarget.id==='import78'
+   const local=canonical(loadLocalData(legacy?LEGACY78:STORAGE_KEY))
+   if(legacy&&!local.lottoResults.length){
+     try{local.lottoResults=normalizeLottoDrawsForSync(JSON.parse(localStorage.getItem('lotto_checker_draws_v1')||'[]'))}catch{}
+   }
+   const merged=merge78(canonical(defaultData),local,s.base)
+   if(merged.issues.length&&!confirm('다음 충돌 항목은 계정 값을 유지합니다. 계속할까요?\n'+merged.issues.join(', ')))return
+   apply78(merged.result);saveLocalData()
+ }
+ for(const b of $$('[data-resolve78]'))b.onclick=()=>{
+   const s=session
+   if(s?.conflict&&confirm(b.textContent+' 선택을 적용할까요?'))send78(s,{...s.conflict,choice:b.dataset.resolve78})
+ }
+ addEventListener('offline',()=>{if(session)syncStatus('오프라인 · 대기','온라인으로 돌아오면 자동 연결합니다.')})
+ addEventListener('online',()=>{if(session)listen78(session);else if(!auth)firebaseInitPromise=initFirebase()})
+ document.addEventListener('input',e=>{
+   const f=e.target.closest('form')
+   if(f&&f.id!=='authForm')dirtyForms.add(f.id)
+ },true)
+ document.addEventListener('submit',e=>{
+   if(e.target.id!=='authForm')dirtyForms.delete(e.target.id)
+ },true)
+ document.addEventListener('click',e=>{
+   const t=e.target.closest('button');if(!t)return
+   if(t.dataset.edit)dirtyForms.add(({diary:'diaryForm',records:'recordForm',memos:'memoForm'})[t.dataset.edit])
+   if(t.dataset.mod)dirtyForms.add('entry75')
+   if(t.dataset.tab)dirtyForms.delete('entry75')
+   for(const [k,v] of Object.entries({cancelDiaryEditBtn:'diaryForm',clearDiaryFormBtn:'diaryForm',cancelMemoEditBtn:'memoForm',cancelRecordEditBtn:'recordForm'}))if(t.id===k)dirtyForms.delete(v)
+   if(!dirtyForms.size&&session?.deferred&&!session.pending)setTimeout(()=>{if(session&&!session.pending&&!dirtyForms.size)listen78(session)},0)
+ },true)
+}
 
     function safeBootStep(name, fn) {
       try {
@@ -1833,7 +1900,7 @@ case '시작안내':s='① 설정에서 월급날을 정하고 계좌의 기준�
 }
 root.innerHTML=body+(s?box(tab+' · '+(rows.length?'등록 '+rows.length+'건':'조회'),s):'')
 }
-function go(t,id=''){tab=t;edit=id;filter=search=notice='';all=false;view()}
+function go(t,id=''){dirtyForms.delete('entry75');if(id)dirtyForms.add('entry75');tab=t;edit=id;filter=search=notice='';all=false;view()}
 function save(next){
 let prev=state.book75
 source=state.book75=JSON.stringify(next)
@@ -1845,7 +1912,7 @@ function read(f){let a=Object.fromEntries(new FormData(f));for(let {k,t} of fiel
 root.onchange=e=>{
 let t=e.target
 if(t.id==='month75'&&t.value){month=t.value;go(tab)}
-if(t.id==='nav75')go(t.value)
+if(t.id==='nav75'){go(t.value);if(session?.deferred&&!session.pending)listen78(session)}
 if(t.id==='filter75'){filter=t.value;view()}
 if(t.id==='select75'){selected=t.value;view()}
 if(t.id==='search75'){search=t.value;view()}
@@ -1886,7 +1953,7 @@ save({...data,items:edit?data.items.map(x=>x.id===edit?r:x):[r,...data.items]})
 }catch(err){alert(err.message)}
 }
 let source
-window.reload75=()=>{if(data&&source===state.book75)return;source=state.book75;data=source?JSON.parse(source):blank();month=current();go('대시보드')}
+window.resetBook78=()=>{data=null;source=null;selected="";edit=""};window.reload75=()=>{if(data&&source===state.book75)return;source=state.book75;data=source?JSON.parse(source):blank();month=current();go('대시보드')}
 window.reload75()
 async function export75(){
 const rows={},serial=d=>d?Date.parse(d+'T00:00:00Z')/86400000+25569:'',m=v=>v?serial(v+'-01'):''
@@ -1954,7 +2021,7 @@ let link=document.createElement('a');link.href=url;link.download='009_통합가�
   </script>
 <script id="lotto-section-loader">
     (function () {
-      var LOTTO_FRAME_SRC = "./lotto.html?v=77";
+      var LOTTO_FRAME_SRC = "./lotto.html?v=78";
 
       function getSafePostMessageOrigin() {
         return window.location.origin && window.location.origin !== "null" ? window.location.origin : "*";
@@ -2006,7 +2073,7 @@ let link=document.createElement('a');link.href=url;link.download='009_통합가�
         if (forceReload || !frame.getAttribute("src")) {
           frame.removeAttribute("srcdoc");
           frame.dataset.resizeBound = "";
-          frame.src = forceReload ? "./lotto.html?v=77&reload=" + Date.now() : LOTTO_FRAME_SRC;
+          frame.src = forceReload ? "./lotto.html?v=78&reload=" + Date.now() : LOTTO_FRAME_SRC;
         }
         frame.onload = function () {
           resizeLottoFrame();
