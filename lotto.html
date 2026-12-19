@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self';" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://smok95.github.io; object-src 'none'; base-uri 'self'; form-action 'self';" />
   <title>로또 당첨 확인 웹페이지</title>
   <style>
     :root {
@@ -249,10 +249,16 @@
   <header>
     <div class="eyebrow">🎯 1등~5등 자동 판정</div>
     <h1>로또 당첨 확인 웹페이지</h1>
-    <p class="sub">업로드하신 엑셀의 <b>1회~1222회 당첨번호</b>를 기본 내장했습니다. 새 회차는 당첨번호 6개만 추가할 수 있으며, 입력 번호의 과거 당첨 이력과 출현횟수 정렬 대입 결과도 확인할 수 있으며, 추출 결과를 당첨확인 칸에 자동 입력할 수 있습니다. 정렬대입은 특정 번호 고정이 아니라 회차가 추가될 때마다 전체 데이터로 다시 계산됩니다.</p>
+    <p class="sub">1~1255회 내장 · 2026년 12월 19일 기준</p>
   </header>
 
   <main>
+    <section class="card" style="margin-bottom:16px">
+      <button type="button" id="update77" style="background:#115a51;color:white;padding:13px 20px;border-radius:12px">최신 회차까지 업데이트</button>
+      <p class="muted small" id="status77" role="status" style="margin:10px 0 4px">빠진 회차와 보너스 번호를 한 번에 채웁니다. 직접 수정한 번호는 유지됩니다.</p>
+      <div class="small" id="cloud77" role="status"></div>
+      <small>자료 제공 · <a href="https://github.com/smok95/lotto" target="_blank" rel="noopener noreferrer">smok95/lotto</a> · <a href="https://www.dhlottery.co.kr/lt645/result" target="_blank" rel="noopener noreferrer">동행복권 결과 확인</a></small>
+    </section>
     <section class="grid">
       <div>
         <div class="card">
@@ -321,7 +327,7 @@
 
         <div class="card">
           <h2>② 과거 회차 전체 검색</h2>
-          <p class="muted small">입력한 6개 번호가 과거 1~1222회 및 추가 저장 회차 중에서 <b>1등~5등</b>에 해당한 적이 있는지 확인합니다.</p>
+          <p class="muted small">입력한 6개 번호가 과거 1~1255회 및 추가 저장 회차 중에서 <b>1등~5등</b>에 해당한 적이 있는지 확인합니다.</p>
           <div class="field">
             <label>과거 검색할 번호 6개</label>
             <div class="num-inputs" id="historyInputs">
@@ -392,7 +398,7 @@
         <h2>④ 새 회차 추가 / 수정</h2>
         <div class="field" style="max-width:180px;">
           <label>회차</label>
-          <input id="addRound" type="number" min="1" placeholder="예: 1223">
+          <input id="addRound" type="number" min="1" placeholder="예: 1256">
         </div>
         <div class="field">
           <label>새 회차 당첨번호 6개 + 보너스번호</label>
@@ -412,7 +418,7 @@
           <button class="primary" id="saveRoundBtn" type="button">회차 저장 + 정렬 대입 추출</button>
           <button class="soft" id="loadSelectedRoundBtn" type="button">선택 회차 불러오기</button>
           <button class="soft" id="extractLatestBtn" type="button">선택 회차로 정렬 대입 계산</button>
-          <button class="ghost" id="resetDataBtn" type="button">기본 1~1222회로 되돌리기</button>
+          <button class="ghost" id="resetDataBtn" type="button">기본 1~1255회로 되돌리기</button>
         </div>
         <p class="muted small">같은 회차를 저장하면 기존 회차가 수정됩니다. 새 회차 추가/수정에서는 당첨번호 6개와 보너스번호를 함께 저장합니다.</p>
         <div id="rankExtractResult" style="margin-top:14px">
@@ -455,7 +461,7 @@
     <div class="footer-note">※ 이 파일은 개인 확인용 도구입니다. 실제 당첨 여부와 지급 기준은 반드시 동행복권 공식 발표와 실물 복권으로 최종 확인하세요.</div>
   </main>
 
-<script src="./lotto.js?v=73" defer></script>
+<script src="./lotto.js?v=77" defer></script>
 <!-- ver73 개인블로그_로또당첨확인기준수정 lotto.html · 최종 생성일자: 2026-06-07 15:37:55 KST -->
 </body>
 </html>
