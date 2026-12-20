@@ -556,8 +556,13 @@
 #work79 th{background:#eff4f8;font-size:13px}
 #work79 tr:last-child td{border-bottom:0}
 #work79 tr>*:first-child{position:sticky;left:0;background:#f1f6fa;font-weight:700}
-#work79 td.key79{background:#dcf5ec;color:#075449;font-weight:800}
-#work79 tr:hover td{background:#edf8fa}
+#work79 td.key79{font-weight:800}
+#work79 .am83{background:#99CCFF;color:#111}
+#work79 .pm83{background:#FFCCCC;color:#111}
+#work79 .swap83{box-shadow:inset 0 0 0 2px #a94444;font-weight:850}
+#work79 .legend83{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;font-size:13px;font-weight:700}
+#work79 .legend83 span{padding:5px 9px;border-radius:7px}
+
 #work79 .routebar79 select{font-size:15px}
 #work79 .empty79{padding:20px 4px;text-align:center}
 @media(max-width:540px){#work79 .routebar79{grid-template-columns:1.4fr 1fr}#work79 .routebar79 label:first-child{grid-column:1/-1}#work79 .table79 :is(th,td){padding:10px 7px;font-size:14px}#work79 #route79{padding:14px}}
@@ -568,7 +573,7 @@
 <label>시간표<select id="sheet79"><option value="0">일반 · 중간시간변경</option><option value="1">방학 감차 · 26년 하계</option></select></label>
 <label>배차 구분<select id="group79"></select></label><label>반 선택<select id="team79"></select></label>
 </div>
-<small id="guide79"></small><div class="table79" id="times79"></div>
+<small id="guide79"></small><div class="legend83"><span class="am83">오전 근무</span><span class="pm83">오후 근무</span><span class="pm83 swap83">교대 · 3회차 성주사역</span></div><div class="table79" id="times79"></div>
 <div class="flex79" id="use79"></div>
 <small>원본 기준 2026.10.01 · 빈칸은 —로 표시합니다. 근무 시간은 등록 전 확인하고 조정할 수 있습니다.</small>
 </div>
@@ -2164,7 +2169,7 @@ function route(){
  $w('team').innerHTML=teams.map(t=>opt(t,t+'반')).join('');$w('team').value=team
  const a=rows()
  $w('guide').textContent=ymd(date)+' · '+team+'반 · 요일별 구분은 추정입니다. 공휴일 등 실제 배차에 맞춰 선택하세요.'
- $w('times').innerHTML='<table><thead><tr><th>회수</th>'+stops.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+a.map((r,i)=>'<tr><td>'+team+'-'+(i+1)+'</td>'+r.map((v,j)=>'<td class="'+(v&&(j===0||j===3)?'key79':'')+'">'+(v||'—')+'</td>').join('')+'</tr>').join('')+'</tbody></table>'
+ $w('times').innerHTML='<table><thead><tr><th>회수</th>'+stops.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+a.map((r,i)=>'<tr><td>'+team+'-'+(i+1)+'</td>'+r.map((v,j)=>'<td class="'+(v?((i<2||i===2&&j<3?'am83':'pm83')+(i===2&&j===3?' swap83':'')+(j===0||j===3?' key79':'')):'')+'">'+(v||'—')+'</td>').join('')+'</tr>').join('')+'</tbody></table>'
  $w('use').innerHTML='<button data-duty="오전">오전 등록 · '+a[0][3]+'~'+a[2][3]+'</button><button class="main79" data-duty="오후">오후 등록 · '+a[2][3]+'~'+a[5][0]+'</button>'
 }
 function jump(){route();$w('route').scrollIntoView({block:'start'})}
