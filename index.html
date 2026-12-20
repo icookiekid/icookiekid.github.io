@@ -2153,7 +2153,7 @@ const off=r=>r.kind.includes('휴무'),list=()=>(state.work||[]).map(r=>({...r,k
 let date=today(),editing='',mini=matchMedia('(max-width: 600px)').matches,mode=0,part=group(date),team='',suggestions=[]
 const rows=()=>tables[mode][part][team],fmt=r=>off(r)?[r.kind,r.title].filter(Boolean).join(' · '):r.title||[r.origin,r.route&&r.route+'번',r.kind+(r.team?r.team+'반':'')].filter(Boolean).join(' '),code=r=>off(r)?r.kind:r.kind+(r.team?r.team+'반':''),time=r=>off(r)?'종일':r.start+'–'+(r.overnight?'익일 ':'')+r.end
 const clean=s=>String(s).replace(/\s/g,'').toLowerCase(),matches=(r,q)=>clean([r.date,fmt(r),code(r),r.route,r.origin,r.bus,r.memo,r.place,r.start].join(' ')).includes(clean(q))
-const tint=r=>['--shade','--fg','--tint'].map((k,i)=>k+':'+(r.kind==='휴무' ? ['#52667e','#34455a','#edf1f6']:r.kind==='휴무(지정)'?['#8356c7','#66359f','#f2eaff']:off(r)?['#d05a42','#92301c','#ffebe6']:r.kind==='오전'?['#0c9870','#066b52','#dff6ee']:r.kind==='오후'?['#476ae4','#284bab','#e7efff']:['#9051ba','#6f3592','#f2e8fa'])[i]).join(';')
+const tint=r=>['--shade','--fg','--tint'].map((k,i)=>k+':'+(off(r)?['#dc2626','#b91c1c','#fee2e2']:r.kind==='오전'?['#0c9870','#066b52','#dff6ee']:r.kind==='오후'?['#476ae4','#284bab','#e7efff']:['#9051ba','#6f3592','#f2e8fa'])[i]).join(';')
 const opt=(v,t)=>'<option value="'+v+'">'+t+'</option>'
 function route(){
  const g=tables[mode][part],teams=Object.keys(g)
@@ -2172,7 +2172,7 @@ function move(d){date=d;part=group(d);$w('search').value='';const r=list().find(
 function details(){
  const q=$w('search').value.trim(),a=list().filter(r=>q?matches(r,q):r.date===date).sort((x,y)=>y.date.localeCompare(x.date)||x.start.localeCompare(y.start))
  $w('date').textContent=q?'검색 결과 '+a.length+'건':ymd(date)+(holiday80(date)?' · '+holiday80(date):'')
- $w('list').innerHTML=a.map(r=>'<div class="entry79" style="'+tint(r)+'">'+(q?'<button data-op="date" data-id="'+esc(r.id)+'">'+esc(r.date)+'</button>':'')+'<div class="shift79"><div>'+(off(r)?'종일':esc(r.start)+'<br><small>'+(r.overnight?'익일 ':'')+esc(r.end)+'</small>')+'</div><div><strong>'+(r.done?'✓ ':'')+esc(fmt(r))+'</strong><small>'+esc([r.bus&&r.bus+'호',r.place,r.link&&(r.link.mode?'방학 감차':'일반')].filter(Boolean).join(' · '))+'</small><p>'+esc(r.memo)+'</p></div></div><div class="flex79">'+(r.link?'<button data-op="route" data-id="'+esc(r.id)+'">시간표</button>':'')+['수정','복사','삭제'].map(k=>'<button data-op="'+k+'" data-id="'+esc(r.id)+'">'+k+'</button>').join('')+'</div></div>').join('')||'<div class="empty79"><small>'+(q?'검색 결과가 없습니다.':'등록된 근무가 없습니다.')+'</small></div>'
+ $w('list').innerHTML=a.map(r=>'<div class="entry79" style="'+tint(r)+'">'+(q?'<button data-op="date" data-id="'+esc(r.id)+'">'+esc(r.date)+'</button>':'')+'<div class="shift79" style="'+(off(r)?'color:var(--fg)':'')+'"><div>'+(off(r)?'종일':esc(r.start)+'<br><small>'+(r.overnight?'익일 ':'')+esc(r.end)+'</small>')+'</div><div><strong>'+(r.done?'✓ ':'')+esc(fmt(r))+'</strong><small>'+esc([r.bus&&r.bus+'호',r.place,r.link&&(r.link.mode?'방학 감차':'일반')].filter(Boolean).join(' · '))+'</small><p>'+esc(r.memo)+'</p></div></div><div class="flex79">'+(r.link?'<button data-op="route" data-id="'+esc(r.id)+'">시간표</button>':'')+['수정','복사','삭제'].map(k=>'<button data-op="'+k+'" data-id="'+esc(r.id)+'">'+k+'</button>').join('')+'</div></div>').join('')||'<div class="empty79"><small>'+(q?'검색 결과가 없습니다.':'등록된 근무가 없습니다.')+'</small></div>'
 }
 function draw(){
  const m=ym(date),first=m+'-01',last=new Date(Date.UTC(+m.slice(0,4),+m.slice(5),0)).getUTCDate(),n=Math.ceil((last+day(first))/7)*7
@@ -2184,7 +2184,7 @@ function draw(){
  return '<button data-date="'+d+'" title="'+h+'" aria-label="'+ymd(d)+h+' '+a.length+'건" class="cell79 '+(h?'red80 ':'')+(ym(d)!==m?'out79 ':'')+(d===date?'sel79 ':'')+(d===today()?'now79':'')+'"><b>'+Number(d.slice(-2))+'</b>'+badge80(h)+(mini?'<span class="dots79">'+a.slice(0,4).map(r=>'<i style="'+tint(r)+'"></i>').join('')+'</span>':a.slice(0,2).map(r=>'<span class="tag79" style="'+tint(r)+'">'+esc(code(r))+'</span>').join('')+(a.length>2?'+'+(a.length-2):''))+'</button>'
  }).join('')
  const mins=t=>+t.slice(0,2)*60+ +t.slice(3),total=month.reduce((v,r)=>v+(off(r)?0:mins(r.end)-mins(r.start)+(r.overnight?1440:0)),0)
- $w('totals').innerHTML=['오전','오후','휴무','휴무(지정)','휴무(비지정)'].map(k=>'<span>'+k+' '+month.filter(r=>r.kind===k).length+'</span>').join('')+'<strong>'+Math.floor(total/60)+'시간 '+total%60+'분</strong>'
+ $w('totals').innerHTML=['오전','오후','휴무','휴무(지정)','휴무(비지정)'].map(k=>'<span'+(k.includes('휴무')?' style="color:#b91c1c"':'')+'>'+k+' '+month.filter(r=>r.kind===k).length+'</span>').join('')+'<strong>'+Math.floor(total/60)+'시간 '+total%60+'분</strong>'
  details()
 }
 function suggest(){
