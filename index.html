@@ -506,7 +506,11 @@
 #work79 .dots79{display:flex;justify-content:center;gap:3px}
 #work79 .dots79 i{background:var(--shade);border-radius:50%;width:6px;height:6px}
 #work79 .mini79 .cell79{min-height:57px;border-top-color:transparent}
-#work79 .foot79{display:flex;align-items:center;justify-content:space-around;gap:3px;margin-top:10px;background:#f3f7fa;border-radius:12px;padding:11px;font-size:13px}
+#work79 .foot79{display:grid;gap:7px;margin-top:10px;background:#f3f7fa;border-radius:12px;padding:11px;font-size:14px;text-align:center;font-variant-numeric:tabular-nums}
+#work79 .foot79>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:center;word-break:keep-all}
+#work79 .foot79 .offDays{grid-template-columns:repeat(3,minmax(0,1fr));color:#b91c1c;letter-spacing:-.025em}
+#work79 .foot79 .dayTotals{border-top:1px solid #dce4ec;padding-top:7px;font-weight:750;font-size:1.08em}
+#work79 .foot79 .dayTotals>span:last-child{color:#b91c1c}
 #work79 .entry79{border-top:1px solid var(--line);padding:16px 0 12px;overflow-wrap:anywhere}
 #work79 .shift79{display:grid;grid-template-columns:54px 1fr;gap:9px}
 #work79 .shift79>div+div{border-left:4px solid var(--shade);padding-left:12px}
@@ -536,7 +540,11 @@
 <div class="cols79"><div class="paper79">
 <div class="flex79 between79"><div class="flex79"><button id="prev79" aria-label="이전 달">〈</button><input id="month79" type="month" aria-label="조회 월"><button id="next79" aria-label="다음 달">〉</button></div><button id="mode79">간편 보기</button></div>
 <div class="grid79 dow79"><span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span></div>
-<div class="grid79" id="days79"></div><small id="range79" hidden>이 연도에는 고정일 공휴일만 표시됩니다.</small><div class="foot79" id="totals79"></div>
+<div class="grid79" id="days79"></div><small id="range79" hidden>이 연도에는 고정일 공휴일만 표시됩니다.</small><div class="foot79" id="totals79" role="group" aria-label="월별 근무·휴무 요약">
+  <div><span>오전 <span data-kind="오전">0</span></span><span>오후 <span data-kind="오후">0</span></span></div>
+  <div class="offDays"><span>휴무 <span data-kind="휴무">0</span></span><span>휴무(지정) <span data-kind="휴무(지정)">0</span></span><span>휴무(비지정) <span data-kind="휴무(비지정)">0</span></span></div>
+  <div class="dayTotals"><span>근무일수 <span id="workDays79">0일</span></span><span>휴무일수 <span id="offDays79">0일</span></span></div>
+</div>
 </div>
 <div id="side79" class="paper79"><div class="flex79 between79"><h3 id="date79"></h3><button id="add79">＋ 추가</button></div>
 <input type="search" id="search79" aria-label="업무일지 검색" placeholder="전체 검색 · 노선, 반, 차량, 메모">
@@ -544,10 +552,9 @@
 <style>
 #work79 .cell79.red80:not(.now79) b{color:#d32c43}
 #work79 .holiday80{font-size:12px;color:#b81733;background:#ffebee;border-radius:4px;line-height:1.35;font-weight:700;padding:2px 0;overflow-wrap:anywhere}
-#work79 .foot79{flex-wrap:wrap;gap:7px}
 #work79 .cell79 .tag79{white-space:normal;overflow-wrap:anywhere;line-height:1.3}
 #work79 #date79{overflow-wrap:anywhere}
-@media(max-width:540px){#work79 .holiday80,#work79 .cell79 .tag79{font-size:11px;letter-spacing:-.06em}#work79 .foot79{display:grid;grid-template-columns:1fr 1fr;text-align:center}#work79 .foot79 strong{grid-column:1/-1}}
+@media(max-width:540px){#work79 .holiday80,#work79 .cell79 .tag79{font-size:11px;letter-spacing:-.06em}}
 #work79 #route79{margin-top:12px;scroll-margin-top:130px}
 #work79 .routebar79{display:grid;grid-template-columns:1.2fr 1fr .7fr;gap:8px}
 #work79 .table79{overflow:auto;margin:12px 0;border:1px solid var(--line);border-radius:12px}
@@ -2188,8 +2195,16 @@ function draw(){
  const d=add(first,i-day(first)),h=holiday80(d),a=list().filter(x=>x.date===d)
  return '<button data-date="'+d+'" title="'+h+'" aria-label="'+ymd(d)+h+' '+a.length+'건" class="cell79 '+(h?'red80 ':'')+(ym(d)!==m?'out79 ':'')+(d===date?'sel79 ':'')+(d===today()?'now79':'')+'"><b>'+Number(d.slice(-2))+'</b>'+badge80(h)+(mini?'<span class="dots79">'+a.slice(0,4).map(r=>'<i style="'+tint(r)+'"></i>').join('')+'</span>':a.slice(0,2).map(r=>'<span class="tag79" style="'+tint(r)+'">'+esc(code(r))+'</span>').join('')+(a.length>2?'+'+(a.length-2):''))+'</button>'
  }).join('')
- const mins=t=>+t.slice(0,2)*60+ +t.slice(3),total=month.reduce((v,r)=>v+(off(r)?0:mins(r.end)-mins(r.start)+(r.overnight?1440:0)),0)
- $w('totals').innerHTML=['오전','오후','휴무','휴무(지정)','휴무(비지정)'].map(k=>'<span'+(k.includes('휴무')?' style="color:#b91c1c"':'')+'>'+k+' '+month.filter(r=>r.kind===k).length+'</span>').join('')+'<strong>'+Math.floor(total/60)+'시간 '+total%60+'분</strong>'
+ // 근무 구분별로는 등록 건수, 일수는 같은 날짜를 한 번씩만 집계한다.
+ const workDays=new Set(),offDays=new Set(),counts=new Map()
+ for(const r of month){
+   counts.set(r.kind,(counts.get(r.kind)||0)+1)
+   if(off(r))offDays.add(r.date)
+   else if(r.kind==='오전'||r.kind==='오후')workDays.add(r.date)
+ }
+ for(const cell of $w('totals').querySelectorAll('[data-kind]'))cell.textContent=counts.get(cell.dataset.kind)||0
+ $w('workDays').textContent=workDays.size+'일'
+ $w('offDays').textContent=offDays.size+'일'
  details()
 }
 function suggest(){
@@ -2202,15 +2217,31 @@ function suggest(){
  suggestions=[...map.values()].sort((a,b)=>score(b)-score(a)).slice(0,8).map(x=>x.r)
  $w('suggest').innerHTML=suggestions.map((r,i)=>'<button type="button" data-pick="'+i+'">'+esc(fmt(r))+' · '+esc(time(r))+'<br><small>'+esc([ymd(r.date),r.bus&&r.bus+'호',r.memo].filter(Boolean).join(' · ').slice(0,65))+'</small></button>').join('')||'<small>저장한 근무가 다음부터 추천됩니다.</small>'
 }
-let link=null
-function kind(){const hide=off({kind:field('kind').value});$w('duty').hidden=hide;field('start').required=field('end').required=!hide}
+let link=null,autoMemo=true,memoEdited=false
+const shiftMemo=k=>k==='오전'?'오후반 유병진':k==='오후'?'오전반 유병진':''
+const memo=field('memo')
+memo.addEventListener('input',()=>{autoMemo=false;memoEdited=true})
+function kind(){
+ const k=field('kind').value,hide=off({kind:k})
+ $w('duty').hidden=hide
+ field('start').required=field('end').required=!hide
+ if(autoMemo)memo.value=shiftMemo(k)
+}
 function fill(r){
- for(const k of ['origin','route','team','bus','title','place','memo','start','end'])field(k).value=r[k]||''
- field('kind').value=r.kind==='기타'?'':r.kind||'오전';field('overnight').checked=!!r.overnight;link=r.link||null;kind()
+ for(const k of ['origin','route','team','bus','title','place','start','end'])field(k).value=r[k]||''
+ field('kind').value=r.kind==='기타'?'':r.kind||'오전'
+ field('overnight').checked=!!r.overnight
+ link=r.link||null
+ // 불러오기 전에 직접 쓴 메모와 의도적으로 비운 메모를 보존한다.
+ if(!memoEdited){
+   memo.value=r.memo||''
+   autoMemo=r.autoMemo!==false&&(!memo.value||memo.value===shiftMemo(r.kind))
+ }
+ kind()
 }
 function open(r={},edit=false){
  editing=edit?r.id:'';f.reset();field('date').value=edit?r.date:date;field('done').checked=edit&&r.done
- fill(r);if(r.kind==='기타')alert('예전 기타 기록입니다. 수정하려면 새 근무 구분을 선택하세요.');$w('repeat').hidden=edit;$w('dialogTitle').textContent=edit?'근무 수정':'근무 등록';suggest();dirtyForms.add(f.id);dlg.showModal();dlg.scrollTop=0
+ memoEdited=false;fill(r);if(r.kind==='기타')alert('예전 기타 기록입니다. 수정하려면 새 근무 구분을 선택하세요.');$w('repeat').hidden=edit;$w('dialogTitle').textContent=edit?'근무 수정':'근무 등록';suggest();dirtyForms.add(f.id);dlg.showModal();dlg.scrollTop=0
 }
 function close(){dlg.close();f.reset();dirtyForms.delete(f.id);$w('suggest').innerHTML='';suggestions=[];editing='';if(session?.deferred&&!session.pending&&!dirtyForms.size)listen78(session)}
 function commit(a){
@@ -2220,6 +2251,7 @@ function commit(a){
 f.onsubmit=e=>{
  e.preventDefault();dirtyForms.add(f.id)
  const r={};for(const k of ['date','kind','origin','route','team','bus','title','place','memo','start','end'])r[k]=field(k).value.trim()
+ r.autoMemo=autoMemo&&r.memo===shiftMemo(r.kind)
  r.done=field('done').checked;r.overnight=field('overnight').checked
  if(off(r)){for(const k of ['start','end','origin','route','team','bus'])r[k]='';r.overnight=false}
  else if(!r.overnight&&r.end<=r.start||r.overnight&&r.end>r.start)return alert('종료 시간과 다음 날 종료 여부를 확인하세요.')
