@@ -577,7 +577,7 @@
 <label>근무일<input type="date" name="date" required></label>
 <label>이전 근무 불러오기<input type="search" id="query79" placeholder="103, 오후17반, 차량번호 등" autocomplete="off"></label>
 <small>선택한 날짜를 유지하고 이전 근무 내용을 채웁니다.</small><div id="suggest79"></div>
-<div class="fields79"><label>근무 구분<select name="kind" required><option>오전</option><option>오후</option><option>휴무(비지정)</option><option>휴무(지정)</option></select></label><label>일정 이름 (선택)<input name="title" placeholder="비우면 자동 생성" maxlength="90"></label></div>
+<div class="fields79"><label>근무 구분<select name="kind" required><option>오전</option><option>오후</option><option>휴무</option><option>휴무(지정)</option><option>휴무(비지정)</option></select></label><label>일정 이름 (선택)<input name="title" placeholder="비우면 자동 생성" maxlength="90"></label></div>
 <div id="duty79">
 <div class="fields79"><label>출발지<input name="origin" maxlength="45"></label><label>노선 번호<input name="route" maxlength="20"></label>
 <label>반 번호<input name="team" maxlength="15"></label><label>차량 번호<input name="bus" maxlength="20"></label></div>
@@ -2142,7 +2142,7 @@ function holiday80(d){
  const y=d.slice(0,4),k=d.slice(5)
  return extra80[y]?.[k]||fixed80[k]||(+y>=2026&&({'05-01':'노동절','07-17':'제헌절'})[k])||''
 }
-const shift80=k=>k==='휴무'?'휴무(비지정)':k==='지정휴무'?'휴무(지정)':k
+const shift80=k=>k==='지정휴무'?'휴무(지정)':k
 function badge80(h){
  if(!h)return ''
  const label=h.includes('대체공휴일')?'대체공휴일':h.includes('·')?'어린이날 외':h
@@ -2153,7 +2153,7 @@ const off=r=>r.kind.includes('휴무'),list=()=>(state.work||[]).map(r=>({...r,k
 let date=today(),editing='',mini=matchMedia('(max-width: 600px)').matches,mode=0,part=group(date),team='',suggestions=[]
 const rows=()=>tables[mode][part][team],fmt=r=>off(r)?[r.kind,r.title].filter(Boolean).join(' · '):r.title||[r.origin,r.route&&r.route+'번',r.kind+(r.team?r.team+'반':'')].filter(Boolean).join(' '),code=r=>off(r)?r.kind:r.kind+(r.team?r.team+'반':''),time=r=>off(r)?'종일':r.start+'–'+(r.overnight?'익일 ':'')+r.end
 const clean=s=>String(s).replace(/\s/g,'').toLowerCase(),matches=(r,q)=>clean([r.date,fmt(r),code(r),r.route,r.origin,r.bus,r.memo,r.place,r.start].join(' ')).includes(clean(q))
-const tint=r=>['--shade','--fg','--tint'].map((k,i)=>k+':'+(off(r)?['#d05a42','#92301c','#ffebe6']:r.kind==='오전'?['#0c9870','#066b52','#dff6ee']:r.kind==='오후'?['#476ae4','#284bab','#e7efff']:['#9051ba','#6f3592','#f2e8fa'])[i]).join(';')
+const tint=r=>['--shade','--fg','--tint'].map((k,i)=>k+':'+(r.kind==='휴무' ? ['#52667e','#34455a','#edf1f6']:r.kind==='휴무(지정)'?['#8356c7','#66359f','#f2eaff']:off(r)?['#d05a42','#92301c','#ffebe6']:r.kind==='오전'?['#0c9870','#066b52','#dff6ee']:r.kind==='오후'?['#476ae4','#284bab','#e7efff']:['#9051ba','#6f3592','#f2e8fa'])[i]).join(';')
 const opt=(v,t)=>'<option value="'+v+'">'+t+'</option>'
 function route(){
  const g=tables[mode][part],teams=Object.keys(g)
@@ -2184,7 +2184,7 @@ function draw(){
  return '<button data-date="'+d+'" title="'+h+'" aria-label="'+ymd(d)+h+' '+a.length+'건" class="cell79 '+(h?'red80 ':'')+(ym(d)!==m?'out79 ':'')+(d===date?'sel79 ':'')+(d===today()?'now79':'')+'"><b>'+Number(d.slice(-2))+'</b>'+badge80(h)+(mini?'<span class="dots79">'+a.slice(0,4).map(r=>'<i style="'+tint(r)+'"></i>').join('')+'</span>':a.slice(0,2).map(r=>'<span class="tag79" style="'+tint(r)+'">'+esc(code(r))+'</span>').join('')+(a.length>2?'+'+(a.length-2):''))+'</button>'
  }).join('')
  const mins=t=>+t.slice(0,2)*60+ +t.slice(3),total=month.reduce((v,r)=>v+(off(r)?0:mins(r.end)-mins(r.start)+(r.overnight?1440:0)),0)
- $w('totals').innerHTML=['오전','오후','휴무(비지정)','휴무(지정)'].map(k=>'<span>'+k+' '+month.filter(r=>r.kind===k).length+'</span>').join('')+'<strong>'+Math.floor(total/60)+'시간 '+total%60+'분</strong>'
+ $w('totals').innerHTML=['오전','오후','휴무','휴무(지정)','휴무(비지정)'].map(k=>'<span>'+k+' '+month.filter(r=>r.kind===k).length+'</span>').join('')+'<strong>'+Math.floor(total/60)+'시간 '+total%60+'분</strong>'
  details()
 }
 function suggest(){
@@ -2221,10 +2221,10 @@ f.onsubmit=e=>{
  r.link=r.route==='103'&&link&&tables[link.mode][link.part][r.team]?link:null
  const delta=editing?0:+field('repeat').value,count=delta?+field('count').value:1
  if(delta&&count<2)return alert('반복 횟수는 2번 이상으로 입력하세요.')
- const next=list().filter(x=>x.id!==editing)
+ const next=(state.work||[]).filter(x=>x.id!==editing)
  for(let i=0;i<count;i++){
  const d=add(r.date,i*delta)
- if(next.some(x=>x.date===d&&x.kind===r.kind&&x.start===r.start&&fmt(x)===fmt(r)))return alert(d+'에 같은 근무가 있습니다. 중복 등록을 중단합니다.')
+ if(next.some(x=>x.date===d&&shift80(x.kind)===r.kind&&x.start===r.start&&(off(r)||fmt(x)===fmt(r))))return alert(d+'에 같은 근무가 있습니다. 중복 등록을 중단합니다.')
  next.unshift({...r,date:d,id:editing||uid()})
  }
  if(count>1&&!confirm(count+'건을 같은 시간으로 등록할까요? 요일별 배차 차이를 확인하세요.'))return
