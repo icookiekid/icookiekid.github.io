@@ -568,6 +568,13 @@
 #work79 .pm83{background:#FFCCCC;color:#111}
 #work79 #route79.myAM #amMark79{background:#125693;color:white}
 #work79 #route79.myPM #pmMark79{background:#a52c40;color:white}
+#work79 #route79.myAM td:is(.am83,.gapam83),#work79 #route79.myPM td:is(.pm83,.gappm83){position:relative;border-bottom-color:transparent;color:#102137;background:var(--band)}
+#work79 #route79.myAM td:is(.am83,.gapam83){--band:#99ccff;--edge:#125693}
+#work79 #route79.myPM td:is(.pm83,.gappm83){--band:#ffcccc;--edge:#a52c40}
+#work79 #route79.myAM td:is(.am83,.gapam83)::after,#work79 #route79.myPM td:is(.pm83,.gappm83)::after{content:"";position:absolute;inset:0 0 -1px;pointer-events:none;border:solid var(--edge);border-width:var(--rim)}
+#work79 #route79.myAM:not(.myPM) td:is(.pm83,.gappm83){background:#fff1f1;color:#635359}
+#work79 #route79.myPM:not(.myAM) td:is(.am83,.gapam83){background:#edf5ff;color:#46596b}
+#work79 #route79.myAM #amMark79,#work79 #route79.myPM #pmMark79{order:-1;font-size:15px;white-space:nowrap}
 #work79 .legend83{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;font-size:13px;font-weight:700}
 #work79 .legend83 span{padding:5px 9px;border-radius:7px}
 
@@ -2187,7 +2194,9 @@ function markDuty(){
  for(const [kind,key] of [['오전','am'],['오후','pm']]){
   const active=duties.has(kind)
   $w('route').classList.toggle('my'+key.toUpperCase(),active)
-  $w(key+'Mark').textContent=active?'✓ 내 근무 · '+kind:kind+' 근무'
+  const a=rows()
+  const span=a?(key==='am'?a[0][3]+'–'+a[2][3]:a[2][3]+'–'+a[5][0]):''
+  $w(key+'Mark').textContent=active?'✓ 내 근무 · '+kind+' '+span:kind+' 근무'
  }
 }
 function route(){
@@ -2201,7 +2210,17 @@ function route(){
  $w('team').innerHTML=teams.map((t,i)=>opt(t,t+'-'+(i+1)+'반')).join('');$w('team').value=team
  const a=rows()
  $w('guide').innerHTML=(holiday80(date)?'<span class="holiday80">'+ymd(date)+' · 공휴일 · '+holiday80(date)+'</span>':ymd(date))+' · '+esc(String(team))+'-'+(teams.indexOf(String(team))+1)+'반 · 요일별 구분은 추정입니다. 공휴일 등 실제 배차에 맞춰 선택하세요.'
- $w('times').innerHTML='<table><thead><tr><th>회수</th>'+stops.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+a.map((r,i)=>'<tr><td>'+team+'-'+(i+1)+'</td>'+r.map((v,j)=>'<td class="'+(v?((i<2||i===2&&j<3?'am83':'pm83')):'')+'">'+(v||'—')+'</td>').join('')+'</tr>').join('')+'</tbody></table>'
+ const last= a[5].reduce((n,v,j)=>v?j:n,0)
+ function band(i,j){
+   if(i<0||i>=6||j<0||j>=7||i===0&&j<3||i===5&&j>last)return ''
+   return i<2||i===2&&j<3?'am83':'pm83'
+ }
+ function slot(v,i,j){
+   const k=band(i,j)
+   const rim=[[-1,0],[0,1],[1,0],[0,-1]].map(([y,x])=>band(i+y,j+x)===k?'0':'3px').join(' ')
+   return '<td class="'+(v?k:k?'gap'+k:'')+'" style="--rim:'+rim+'">'+(v||'—')+'</td>'
+ }
+ $w('times').innerHTML='<table><thead><tr><th>회수</th>'+stops.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+a.map((r,i)=>'<tr><td>'+team+'-'+(i+1)+'</td>'+r.map((v,j)=>slot(v,i,j)).join('')+'</tr>').join('')+'</tbody></table>'
  $w('use').innerHTML='<button data-duty="오전">오전 등록 · '+a[0][3]+'~'+a[2][3]+'</button><button class="main79" data-duty="오후">오후 등록 · '+a[2][3]+'~'+a[5][0]+'</button>'
 }
 function jump(){route();$w('route').scrollIntoView({block:'start'})}
