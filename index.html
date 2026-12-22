@@ -2203,7 +2203,7 @@ function markDuty(){
   $w('route').classList.toggle('my'+key.toUpperCase(),active)
   const a=rows()
   const span=a?(key==='am'?a[0][3]+'–'+a[2][3]:a[2][3]+'–'+a[5][0]):''
-  $w(key+'Mark').textContent=active?'✓ 내 근무 · '+kind+' '+span:kind+' 근무'
+  $w(key+'Mark').textContent=active?'✓ 내 근무 · '+kind+' '+team+'-'+(Object.keys(tables[mode][part]).indexOf(String(team))+1)+'반 '+span:kind+' 근무'
  }
 }
 function route(){
