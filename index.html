@@ -536,13 +536,22 @@
 @media(max-width:540px){#work79{width:100%;margin-top:12px}#work79>.flex79{padding:0 12px}#work79 .paper79{border-radius:0;padding:12px 6px}#work79 .cols79{gap:6px;margin-top:10px}#work79 .cell79{padding:3px 1px;min-height:71px}#work79 .tag79{font-size:11px;padding:1px 2px;border-width:2px}#work79 .mini79 .cell79{min-height:49px}#work79 button{padding:8px;font-size:13px}#work79 #side79{padding:14px}#work79 #month79{width:132px;font-size:15px}#work79 h2{font-size:21px}#work79 dialog{padding:14px}#work79 .foot79{padding:9px 3px;font-size:12px}}
 </style>
 <div id="work79">
-<div class="flex79 between79"><h2>운행 일지</h2><div class="flex79"><button id="showRoute79">배차시간표</button><button id="today79">오늘</button><button class="main79" id="new79">＋ 근무 등록</button></div></div>
+<div class="flex79 between79"><h2>운행 일지</h2><div class="flex79"><button id="showRoute79">배차시간표</button><button class="main79" id="new79">＋ 근무 등록</button></div></div>
 <style>
 #work79 .cell79.red80:not(.now79) b{color:#d32c43}
 #work79 .holiday80{font-size:12px;color:#b81733;background:#ffebee;border-radius:4px;line-height:1.35;font-weight:700;padding:2px 0;overflow-wrap:anywhere}
 #work79 .cell79 .tag79{white-space:normal;overflow-wrap:anywhere;line-height:1.3}
 #work79 #date79{overflow-wrap:anywhere}
 @media(max-width:540px){#work79 .holiday80,#work79 .cell79 .tag79{font-size:11px;letter-spacing:-.06em}}
+#work79 #calendar79{display:block}
+#work79 #side79{margin-top:12px}
+#work79 #bar79{display:grid;grid-template-columns:42px minmax(0,1fr) 42px 56px;gap:4px;align-items:center;touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none}
+#work79 #bar79 button{padding:4px;min-height:44px}
+#work79 #date79{text-align:center;font-size:clamp(15px,4.3vw,20px);margin:0;line-height:44px;border-radius:12px}
+#work79 #date79.current79{background:#dcf5ec;color:#075449}
+#work79 #lookup79{display:flex;gap:8px;align-items:center;margin-top:8px}
+#work79 #lookup79 input{min-width:0;flex:1;order:-1;margin:0}
+#work79 #note79:empty{display:none}
 #work79 #route79,#work79 #calendar79{margin-top:12px;scroll-margin-top:130px}
 #work79 .routebar79{display:grid;grid-template-columns:1.2fr 1fr .7fr;gap:8px}
 #work79 .table79{overflow:auto;margin:12px 0;border:1px solid var(--line);border-radius:12px}
@@ -562,6 +571,10 @@
 #work79 .empty79{padding:20px 4px;text-align:center}
 @media(max-width:540px){#work79 .routebar79{grid-template-columns:1.4fr 1fr}#work79 .routebar79 label:first-child{grid-column:1/-1}#work79 .table79 :is(th,td){padding:10px 7px;font-size:14px}#work79 #route79{padding:14px}}
 </style>
+<div id="side79" class="paper79"><div id="bar79"><button id="back79" aria-label="이전 날짜">〈</button><h3 id="date79" aria-live="polite"></h3><button id="forward79" aria-label="다음 날짜">〉</button><button class="main79" id="today79">오늘</button></div>
+<small id="note79"></small><div id="lookup79"><button id="add79">＋ 추가</button>
+<input type="search" id="search79" aria-label="업무일지 검색" placeholder="전체 검색 · 노선, 반, 차량, 메모">
+</div><div id="list79"></div></div>
 <div class="paper79" id="route79">
 <div class="flex79 between79"><h3>103번 배차시간표</h3><button id="closeRoute79">달력으로 ↓</button></div>
 <div class="routebar79">
@@ -581,9 +594,7 @@
   <div class="dayTotals"><span>근무일수 <span id="workDays79">0일</span></span><span>휴무일수 <span id="offDays79">0일</span></span></div>
 </div>
 </div>
-<div id="side79" class="paper79"><div class="flex79 between79"><h3 id="date79"></h3><button id="add79">＋ 추가</button></div>
-<input type="search" id="search79" aria-label="업무일지 검색" placeholder="전체 검색 · 노선, 반, 차량, 메모">
-<div id="list79"></div></div></div>
+</div>
 <dialog id="dialog79" aria-labelledby="dialogTitle79"><form id="shiftForm79">
 <div class="flex79 between79"><h3 id="dialogTitle79">근무 등록</h3><button type="button" id="cancel79">닫기</button></div>
 <label>근무일<input type="date" name="date" required></label>
@@ -2183,7 +2194,9 @@ function jump(){route();$w('route').scrollIntoView({block:'start'})}
 function move(d){date=d;part=group(d);$w('search').value='';const r=list().find(r=>r.date===d&&r.route==='103'&&r.link);if(r){mode=r.link.mode;part=r.link.part;team=r.team}draw();route()}
 function details(){
  const q=$w('search').value.trim(),a=list().filter(r=>q?matches(r,q):r.date===date).sort((x,y)=>y.date.localeCompare(x.date)||x.start.localeCompare(y.start))
- $w('date').textContent=q?'검색 결과 '+a.length+'건':ymd(date)+(holiday80(date)?' · '+holiday80(date):'')
+ $w('date').textContent=date.slice(0,4)+'년 '+ymd(date)
+ $w('date').classList.toggle('current79',date===today())
+ $w('note').textContent=q?'검색 결과 '+a.length+'건':holiday80(date)
  $w('list').innerHTML=a.map(r=>'<div class="entry79" style="'+tint(r)+'">'+(q?'<button data-op="date" data-id="'+esc(r.id)+'">'+esc(r.date)+'</button>':'')+'<div class="shift79" style="'+(off(r)?'color:var(--fg)':'')+'"><div>'+(off(r)?'종일':esc(r.start)+'<br><small>'+(r.overnight?'익일 ':'')+esc(r.end)+'</small>')+'</div><div><strong>'+(r.done?'✓ ':'')+esc(fmt(r))+'</strong><small>'+esc([r.bus&&r.bus+'호',r.place,r.link&&(r.link.mode?'방학 감차':'일반')].filter(Boolean).join(' · '))+'</small><p>'+esc(r.memo)+'</p></div></div><div class="flex79">'+(r.link?'<button data-op="route" data-id="'+esc(r.id)+'">시간표</button>':'')+['수정','복사','삭제'].map(k=>'<button data-op="'+k+'" data-id="'+esc(r.id)+'">'+k+'</button>').join('')+'</div></div>').join('')||'<div class="empty79"><small>'+(q?'검색 결과가 없습니다.':'등록된 근무가 없습니다.')+'</small></div>'
 }
 function draw(){
@@ -2294,6 +2307,21 @@ $w('new').onclick=$w('add').onclick=()=>open()
 $w('showRoute').onclick=jump;$w('closeRoute').onclick=()=>$w('calendar').scrollIntoView({block:'start'})
 $w('mode').onclick=()=>{mini=!mini;draw()}
 $w('today').onclick=()=>move(today())
+const bar=$w('bar')
+let touch=null,blockUntil=0
+$w('back').onclick=()=>move(add(date,-1))
+$w('forward').onclick=()=>move(add(date,1))
+bar.addEventListener('touchstart',e=>{blockUntil=0;touch=e.touches.length===1?e.touches[0]:null},{passive:true})
+bar.addEventListener('touchcancel',()=>{touch=null})
+bar.addEventListener('touchend',e=>{
+ const start=touch;touch=null
+ if(!start||e.touches.length)return
+ const end=e.changedTouches[0],dx=end.clientX-start.clientX,dy=end.clientY-start.clientY
+ if(Math.abs(dx)<42||Math.abs(dx)<1.5*Math.abs(dy))return
+ blockUntil=Date.now()+400
+ move(add(date,dx<0?1:-1))
+},{passive:true})
+bar.addEventListener('click',e=>{if(e.detail&&Date.now()<blockUntil){e.preventDefault();e.stopPropagation()}},true)
 $w('month').onchange=e=>{if(e.target.value)move(e.target.value+'-01')}
 for(const [k,n] of [['prev',-1],['next',1]])$w(k).onclick=()=>move(new Date(Date.UTC(+date.slice(0,4),+date.slice(5,7)-1+n,1)).toISOString().slice(0,10))
 window.renderWork79=draw
