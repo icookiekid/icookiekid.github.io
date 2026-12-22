@@ -575,6 +575,7 @@
 #work79 #route79.myAM:not(.myPM) td:is(.pm83,.gappm83){background:#fff1f1;color:#635359}
 #work79 #route79.myPM:not(.myAM) td:is(.am83,.gapam83){background:#edf5ff;color:#46596b}
 #work79 #route79.myAM #amMark79,#work79 #route79.myPM #pmMark79{order:-1;font-size:15px;white-space:nowrap}
+#work79 #returnDuty79[hidden]{display:none}#work79 #returnDuty79:not([hidden]){display:block;margin-top:8px;background:#125693;color:white}
 #work79 .legend83{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;font-size:13px;font-weight:700}
 #work79 .legend83 span{padding:5px 9px;border-radius:7px}
 
@@ -592,7 +593,7 @@
 <label>시간표<select id="sheet79"><option value="0">일반</option><option value="1">방학감차</option></select></label>
 <label>배차 구분<select id="group79"></select></label><label>반 선택<select id="team79"></select></label>
 </div>
-<small id="guide79"></small><div class="legend83"><span id="amMark79" class="am83" aria-live="polite">오전 근무</span><span id="pmMark79" class="pm83" aria-live="polite">오후 근무</span><span style="background:#eff4f8;color:#475569">교대 · 3회차 성주사역</span></div><div class="table79" id="times79"></div>
+<small id="guide79"></small><button type="button" id="returnDuty79" hidden></button><div class="legend83"><span id="amMark79" class="am83" aria-live="polite">오전 근무</span><span id="pmMark79" class="pm83" aria-live="polite">오후 근무</span><span style="background:#eff4f8;color:#475569">교대 · 3회차 성주사역</span></div><div class="table79" id="times79"></div>
 <div class="flex79" id="use79"></div>
 <small>원본 기준 2026.10.01 · 빈칸은 —로 표시합니다. 근무 시간은 등록 전 확인하고 조정할 수 있습니다.</small>
 </div>
@@ -2190,6 +2191,10 @@ const clean=s=>String(s).replace(/\s/g,'').toLowerCase(),matches=(r,q)=>clean([r
 const tint=r=>['--shade','--fg','--tint'].map((k,i)=>k+':'+(off(r)?['#dc2626','#b91c1c','#fee2e2']:r.kind==='오전'?['#0c9870','#066b52','#dff6ee']:r.kind==='오후'?['#476ae4','#284bab','#e7efff']:['#9051ba','#6f3592','#f2e8fa'])[i]).join(';')
 const opt=(v,t)=>'<option value="'+v+'">'+t+'</option>'
 function markDuty(){
+ const saved=registeredDuty(),btn=$w('returnDuty')
+ btn.hidden=!saved||(+mode===saved.m&&+part===saved.g&&String(team)===saved.t)
+ btn.textContent=btn.hidden?'':'내 근무 · '+saved.kind+' '+saved.t+'-'+(Object.keys(tables[saved.m][saved.g]).indexOf(saved.t)+1)+'반 보기'
+
  const duties=new Set(list().filter(r=>r.date===date&&(!r.route||String(r.route).trim().replace(/번$/,'')==='103')&&(!r.team||String(r.team).trim().split('-')[0].replace(/반$/,'')===String(team))&&(!r.link||(+r.link.mode===+mode&&+r.link.part===+part))).map(r=>r.kind))
  for(const [kind,key] of [['오전','am'],['오후','pm']]){
   const active=duties.has(kind)
@@ -2224,7 +2229,23 @@ function route(){
  $w('use').innerHTML='<button data-duty="오전">오전 등록 · '+a[0][3]+'~'+a[2][3]+'</button><button class="main79" data-duty="오후">오후 등록 · '+a[2][3]+'~'+a[5][0]+'</button>'
 }
 function jump(){route();$w('route').scrollIntoView({block:'start'})}
-function move(d){date=d;part=group(d);$w('search').value='';const r=list().find(r=>r.date===d&&r.route==='103'&&r.link);if(r){mode=r.link.mode;part=r.link.part;team=r.team}draw();route()}
+let loadedDuty=''
+function registeredDuty(){
+ for(const r of list()){
+  if(r.date!==date||!['오전','오후'].includes(r.kind)||r.route&&String(r.route).trim().replace(/번$/,'')!=='103')continue
+  const t=String(r.team||'').trim().split('-')[0].replace(/반$/,'')
+  if(!t)continue
+  const m=r.link?+r.link.mode:0,g=r.link?+r.link.part:group(date)
+  if(tables[m]?.[g]?.[t])return {m,g,t,kind:r.kind}
+ }
+}
+function syncDuty(force){
+ const r=registeredDuty(),key=JSON.stringify([date,r])
+ if(r&&(force||key!==loadedDuty)){mode=r.m;part=r.g;team=r.t}
+ loadedDuty=key
+}
+function move(d){date=d;part=group(d);$w('search').value='';syncDuty(true);route();draw()}
+$w('returnDuty').onclick=()=>{syncDuty(true);route()}
 function details(){
  const q=$w('search').value.trim(),a=list().filter(r=>q?matches(r,q):r.date===date).sort((x,y)=>y.date.localeCompare(x.date)||x.start.localeCompare(y.start))
  $w('date').textContent=date.slice(0,4)+'년 '+ymd(date)
@@ -2362,8 +2383,8 @@ memoArea.addEventListener('touchend',e=>{
 memoArea.addEventListener('click',e=>{if(e.detail&&Date.now()<blockUntil){e.preventDefault();e.stopPropagation()}},true)
 $w('month').onchange=e=>{if(e.target.value)move(e.target.value+'-01')}
 for(const [k,n] of [['prev',-1],['next',1]])$w(k).onclick=()=>move(new Date(Date.UTC(+date.slice(0,4),+date.slice(5,7)-1+n,1)).toISOString().slice(0,10))
-window.renderWork79=draw
-window.resetWork79=()=>{if(dlg.open)close();$w('search').value='';date=today();mode=0;team='';part=group(date);route()}
+window.renderWork79=()=>{syncDuty(false);route();draw()}
+window.resetWork79=()=>{loadedDuty='';if(dlg.open)close();$w('search').value='';date=today();mode=0;team='';part=group(date);route()}
 move(date)
 }
 
