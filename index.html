@@ -2188,7 +2188,12 @@ function badge80(h){
 
 const off=r=>r.kind.includes('휴무'),list=()=>(state.work||[]).map(r=>({...r,kind:shift80(r.kind)})),ym=d=>d.slice(0,7),ymd=d=>Number(d.slice(5,7))+'월 '+Number(d.slice(8))+'일 ('+'일월화수목금토'[day(d)]+')'
 let date=today(),editing='',mini=matchMedia('(max-width: 600px)').matches,mode=0,part=group(date),team='',suggestions=[]
-const rows=()=>tables[mode][part][team],fmt=r=>off(r)?[r.kind,r.title].filter(Boolean).join(' · '):r.title||[r.origin,r.route&&r.route+'번',r.kind+(r.team?r.team+'반':'')].filter(Boolean).join(' '),code=r=>off(r)?r.kind:r.kind+(r.team?r.team+'반':''),time=r=>off(r)?'종일':r.start+'–'+(r.overnight?'익일 ':'')+r.end
+const dayLabel=d=>!d?'':holiday80(d)?'공휴일':day(d)===6?'토요일':day(d)===0?'일요일':''
+function workName(r){
+ const shift=r.kind+(r.team?String(r.team).trim().replace(/(?:반\s*)+$/,'')+'반':'')
+ return [r.origin,r.route&&r.route+'번',dayLabel(r.date),shift].filter(Boolean).join(' ')
+}
+const rows=()=>tables[mode][part][team],fmt=r=>off(r)?[r.kind,r.title].filter(Boolean).join(' · '):r.title||workName(r),code=r=>off(r)?r.kind:r.kind+(r.team?r.team+'반':''),time=r=>off(r)?'종일':r.start+'–'+(r.overnight?'익일 ':'')+r.end
 const clean=s=>String(s).replace(/\s/g,'').toLowerCase(),matches=(r,q)=>clean([r.date,fmt(r),code(r),r.route,r.origin,r.bus,r.memo,r.place,r.start].join(' ')).includes(clean(q))
 const tint=r=>['--shade','--fg','--tint'].map((k,i)=>k+':'+(off(r)?['#dc2626','#b91c1c','#fee2e2']:r.kind==='오전'?['#0c9870','#066b52','#dff6ee']:r.kind==='오후'?['#476ae4','#284bab','#e7efff']:['#9051ba','#6f3592','#f2e8fa'])[i]).join(';')
 const opt=(v,t)=>'<option value="'+v+'">'+t+'</option>'
@@ -2295,7 +2300,13 @@ let link=null,autoMemo=true,memoEdited=false
 const shiftMemo=k=>k==='오전'?'오후반 유병진':k==='오후'?'오전반 유병진':''
 const memo=field('memo')
 memo.addEventListener('input',()=>{autoMemo=false;memoEdited=true})
+function previewWork(){
+ const r=Object.fromEntries(['date','origin','route','kind','team'].map(k=>[k,field(k).value]))
+ field('title').placeholder=off(r)?r.kind:workName(r)
+}
+for(const k of ['date','origin','route','team'])field(k).addEventListener('input',previewWork)
 function kind(){
+ previewWork()
  const k=field('kind').value,hide=off({kind:k})
  $w('duty').hidden=hide
  field('start').required=field('end').required=!hide
@@ -2303,6 +2314,7 @@ function kind(){
 }
 function fill(r){
  for(const k of ['origin','route','team','bus','title','place','start','end'])field(k).value=r[k]||''
+ if(!editing&&!field('bus').value)field('bus').value='3741'
  field('kind').value=r.kind==='기타'?'':r.kind||'오전'
  field('overnight').checked=!!r.overnight
  link=r.link||null
@@ -2335,7 +2347,7 @@ f.onsubmit=e=>{
  const next=(state.work||[]).filter(x=>x.id!==editing)
  for(let i=0;i<count;i++){
  const d=add(r.date,i*delta)
- if(next.some(x=>x.date===d&&shift80(x.kind)===r.kind&&x.start===r.start&&(off(r)||fmt(x)===fmt(r))))return alert(d+'에 같은 근무가 있습니다. 중복 등록을 중단합니다.')
+ if(next.some(x=>x.date===d&&shift80(x.kind)===r.kind&&x.start===r.start&&(off(r)||fmt(x)===fmt({...r,date:d}))))return alert(d+'에 같은 근무가 있습니다. 중복 등록을 중단합니다.')
  next.unshift({...r,date:d,id:editing||uid()})
  }
  if(count>1&&!confirm(count+'건을 같은 시간으로 등록할까요? 요일별 배차 차이를 확인하세요.'))return
