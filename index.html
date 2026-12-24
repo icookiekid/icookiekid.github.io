@@ -2191,7 +2191,7 @@ let date=today(),editing='',mini=matchMedia('(max-width: 600px)').matches,mode=0
 const dayLabel=d=>!d?'':holiday80(d)?'공휴일':day(d)===6?'토요일':day(d)===0?'일요일':''
 function workName(r){
  const shift=r.kind+(r.team?String(r.team).trim().replace(/(?:반\s*)+$/,'')+'반':'')
- return [r.origin,r.route&&r.route+'번',dayLabel(r.date),shift].filter(Boolean).join(' ')
+ return [r.origin,r.route&&r.route+'번',dayLabel(r.date),Number(r.link?.mode)===1?'방학감차':'',shift].filter(Boolean).join(' ')
 }
 const rows=()=>tables[mode][part][team],fmt=r=>off(r)?[r.kind,r.title].filter(Boolean).join(' · '):r.title||workName(r),code=r=>off(r)?r.kind:r.kind+(r.team?r.team+'반':''),time=r=>off(r)?'종일':r.start+'–'+(r.overnight?'익일 ':'')+r.end
 const clean=s=>String(s).replace(/\s/g,'').toLowerCase(),matches=(r,q)=>clean([r.date,fmt(r),code(r),r.route,r.origin,r.bus,r.memo,r.place,r.start].join(' ')).includes(clean(q))
@@ -2261,7 +2261,7 @@ function details(){
  $w('date').classList.toggle('public79',!!holiday)
  $w('holidayLabel').textContent=holiday?'공휴일 · '+holiday:''
  $w('note').textContent=q?'검색 결과 '+a.length+'건':''
- $w('list').innerHTML=a.map(r=>'<div class="entry79" style="'+tint(r)+'">'+(q?'<button class="'+(holiday80(r.date)?'public79':'')+'" data-op="date" data-id="'+esc(r.id)+'">'+esc(r.date)+(holiday80(r.date)?' · 공휴일 · '+esc(holiday80(r.date)):'')+'</button>':'')+'<div class="shift79" style="'+(off(r)?'color:var(--fg)':'')+'"><div>'+(off(r)?'종일':esc(r.start)+'<br><small>'+(r.overnight?'익일 ':'')+esc(r.end)+'</small>')+'</div><div class="memoSwipe79"><strong>'+(r.done?'✓ ':'')+esc(fmt(r))+'</strong><small>'+esc([r.bus&&r.bus+'호',r.place,r.link&&(r.link.mode?'방학 감차':'일반')].filter(Boolean).join(' · '))+'</small><p>'+esc(r.memo)+'</p></div></div><div class="flex79">'+(r.link?'<button data-op="route" data-id="'+esc(r.id)+'">시간표</button>':'')+['수정','복사','삭제'].map(k=>'<button data-op="'+k+'" data-id="'+esc(r.id)+'">'+k+'</button>').join('')+'</div></div>').join('')||'<div class="empty79 memoSwipe79"><small>'+(q?'검색 결과가 없습니다.':'등록된 근무가 없습니다.')+'</small></div>'
+ $w('list').innerHTML=a.map(r=>'<div class="entry79" style="'+tint(r)+'">'+(q?'<button class="'+(holiday80(r.date)?'public79':'')+'" data-op="date" data-id="'+esc(r.id)+'">'+esc(r.date)+(holiday80(r.date)?' · 공휴일 · '+esc(holiday80(r.date)):'')+'</button>':'')+'<div class="shift79" style="'+(off(r)?'color:var(--fg)':'')+'"><div>'+(off(r)?'종일':esc(r.start)+'<br><small>'+(r.overnight?'익일 ':'')+esc(r.end)+'</small>')+'</div><div class="memoSwipe79"><strong>'+(r.done?'✓ ':'')+esc(fmt(r))+'</strong><small>'+esc([r.bus&&r.bus+'호',r.place,r.link&&(Number(r.link.mode)===1?(r.title?'방학감차':''):'일반')].filter(Boolean).join(' · '))+'</small><p>'+esc(r.memo)+'</p></div></div><div class="flex79">'+(r.link?'<button data-op="route" data-id="'+esc(r.id)+'">시간표</button>':'')+['수정','복사','삭제'].map(k=>'<button data-op="'+k+'" data-id="'+esc(r.id)+'">'+k+'</button>').join('')+'</div></div>').join('')||'<div class="empty79 memoSwipe79"><small>'+(q?'검색 결과가 없습니다.':'등록된 근무가 없습니다.')+'</small></div>'
 }
 function draw(){
  const m=ym(date),first=m+'-01',last=new Date(Date.UTC(+m.slice(0,4),+m.slice(5),0)).getUTCDate(),n=Math.ceil((last+day(first))/7)*7
@@ -2300,8 +2300,12 @@ let link=null,autoMemo=true,memoEdited=false
 const shiftMemo=k=>k==='오전'?'오후반 유병진':k==='오후'?'오전반 유병진':''
 const memo=field('memo')
 memo.addEventListener('input',()=>{autoMemo=false;memoEdited=true})
+function dutyLink(r){
+ return r.route.trim()==='103'&&link&&tables[link.mode]?.[link.part]?.[r.team.trim().replace(/반$/,'')]?link:null
+}
 function previewWork(){
  const r=Object.fromEntries(['date','origin','route','kind','team'].map(k=>[k,field(k).value]))
+ r.link=dutyLink(r)
  field('title').placeholder=off(r)?r.kind:workName(r)
 }
 for(const k of ['date','origin','route','team'])field(k).addEventListener('input',previewWork)
@@ -2341,7 +2345,7 @@ f.onsubmit=e=>{
  r.done=field('done').checked;r.overnight=field('overnight').checked
  if(off(r)){for(const k of ['start','end','origin','route','team','bus'])r[k]='';r.overnight=false}
  else if(!r.overnight&&r.end<=r.start||r.overnight&&r.end>r.start)return alert('종료 시간과 다음 날 종료 여부를 확인하세요.')
- r.link=r.route==='103'&&link&&tables[link.mode][link.part][r.team]?link:null
+ r.link=dutyLink(r)
  const delta=editing?0:+field('repeat').value,count=delta?+field('count').value:1
  if(delta&&count<2)return alert('반복 횟수는 2번 이상으로 입력하세요.')
  const next=(state.work||[]).filter(x=>x.id!==editing)
