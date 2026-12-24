@@ -590,16 +590,6 @@
 <div id="holidayLabel79" aria-live="polite"></div><small id="note79"></small><div id="lookup79"><button id="add79">＋ 추가</button>
 <input type="search" id="search79" aria-label="업무일지 검색" placeholder="전체 검색 · 노선, 반, 차량, 메모">
 </div><div id="list79"></div></div>
-<div class="paper79" id="route79">
-<div class="flex79 between79"><h3>103번 배차시간표</h3><button id="closeRoute79">달력으로 ↓</button></div>
-<div class="routebar79">
-<label>시간표<select id="sheet79"><option value="0">일반</option><option value="1">방학감차</option></select></label>
-<label>배차 구분<select id="group79"></select></label><label>반 선택<select id="team79"></select></label>
-</div>
-<small id="guide79"></small><button type="button" id="returnDuty79" hidden></button><div class="legend83"><span id="amMark79" class="am83" aria-live="polite">오전 근무</span><span id="pmMark79" class="pm83" aria-live="polite">오후 근무</span><span style="background:#eff4f8;color:#475569">교대 · 3회차 성주사역</span></div><div class="table79" id="times79"></div>
-<div class="flex79" id="use79"></div>
-<small>원본 기준 2026.10.01 · 빈칸은 —로 표시합니다. 근무 시간은 등록 전 확인하고 조정할 수 있습니다.</small>
-</div>
 <div class="cols79" id="calendar79"><div class="paper79">
 <div class="flex79 between79"><div class="flex79"><button id="prev79" aria-label="이전 달">〈</button><input id="month79" type="month" aria-label="조회 월"><button id="next79" aria-label="다음 달">〉</button></div><button id="mode79">간편 보기</button></div>
 <div class="grid79 dow79"><span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span></div>
@@ -609,6 +599,16 @@
   <div class="dayTotals"><span>근무일수 <span id="workDays79">0일</span> <span style="white-space:nowrap;color:#b91c1c">(휴일 근무 <span id="holidayWork79">0일</span>)</span></span><span>휴무일수 <span id="offDays79">0일</span></span></div>
 </div>
 </div>
+</div>
+<div class="paper79" id="route79">
+<div class="flex79 between79"><h3>103번 배차시간표</h3><button id="closeRoute79">달력으로 ↑</button></div>
+<div class="routebar79">
+<label>시간표<select id="sheet79"><option value="0">일반</option><option value="1">방학감차</option></select></label>
+<label>배차 구분<select id="group79"></select></label><label>반 선택<select id="team79"></select></label>
+</div>
+<small id="guide79"></small><button type="button" id="returnDuty79" hidden></button><div class="legend83"><span id="amMark79" class="am83" aria-live="polite">오전 근무</span><span id="pmMark79" class="pm83" aria-live="polite">오후 근무</span><span style="background:#eff4f8;color:#475569">교대 · 3회차 성주사역</span></div><div class="table79" id="times79"></div>
+<div class="flex79" id="use79"></div>
+<small>원본 기준 2026.10.01 · 빈칸은 —로 표시합니다. 근무 시간은 등록 전 확인하고 조정할 수 있습니다.</small>
 </div>
 <dialog id="dialog79" aria-labelledby="dialogTitle79"><form id="shiftForm79">
 <div class="flex79 between79"><h3 id="dialogTitle79">근무 등록</h3><button type="button" id="cancel79">닫기</button></div>
