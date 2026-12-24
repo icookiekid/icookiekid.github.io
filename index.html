@@ -503,6 +503,9 @@
 #work79 .cell79 b{margin:0 auto;width:30px;line-height:30px;border-radius:50%}
 #work79 .now79 b{background:#d73944;color:white}
 #work79 .tag79{display:block;font-size:12px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;background:var(--tint);color:var(--fg);border-left:3px solid var(--shade);padding:2px 3px;text-align:left;border-radius:4px}
+#work79 #cycle79:not([hidden]){display:block;margin:8px 4px;color:#566679;font-size:12px;line-height:1.55}
+#work79 #days79{touch-action:pan-y pinch-zoom}
+#work79 .cycleTag{color:var(--fg);background:var(--tint);border:1px dashed var(--shade);overflow-wrap:anywhere;letter-spacing:-.06em;line-height:1.45;border-radius:5px;font-weight:700;font-size:12px}
 #work79 .dots79{display:flex;justify-content:center;gap:3px}
 #work79 .dots79 i{background:var(--shade);border-radius:50%;width:6px;height:6px}
 #work79 .mini79 .cell79{min-height:57px;border-top-color:transparent}
@@ -602,7 +605,7 @@
 <div class="cols79" id="calendar79"><div class="paper79">
 <div class="flex79 between79"><div class="flex79"><button id="prev79" aria-label="이전 달">〈</button><input id="month79" type="month" aria-label="조회 월"><button id="next79" aria-label="다음 달">〉</button></div><button id="mode79">간편 보기</button></div>
 <div class="grid79 dow79"><span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span></div>
-<div class="grid79" id="days79"></div><small id="range79" hidden>이 연도에는 고정일 공휴일만 표시됩니다.</small><div class="foot79" id="totals79" role="group" aria-label="월별 근무·휴무 요약">
+<div class="grid79" id="days79"></div><small id="cycle79" hidden></small><small id="range79" hidden>이 연도에는 고정일 공휴일만 표시됩니다.</small><div class="foot79" id="totals79" role="group" aria-label="월별 근무·휴무 요약">
   <div><span>오전 <span data-kind="오전">0</span></span><span>오후 <span data-kind="오후">0</span></span></div>
   <div class="offDays"><span>휴무 <span data-kind="휴무">0</span></span><span>휴무(지정) <span data-kind="휴무(지정)">0</span></span><span>휴무(비지정) <span data-kind="휴무(비지정)">0</span></span></div>
   <div class="dayTotals"><span>근무일수 <span id="workDays79">0일</span> <span style="white-space:nowrap;color:#b91c1c">(휴일 근무 <span id="holidayWork79">0일</span>)</span></span><span>휴무일수 <span id="offDays79">0일</span></span></div>
@@ -2202,7 +2205,7 @@ function markDuty(){
  btn.hidden=!saved||(+mode===saved.m&&+part===saved.g&&String(team)===saved.t)
  btn.textContent=btn.hidden?'':'내 근무 · '+saved.kind+' '+saved.t+'-'+(Object.keys(tables[saved.m][saved.g]).indexOf(saved.t)+1)+'반 보기'
 
- const duties=new Set(list().filter(r=>r.date===date&&(!r.route||String(r.route).trim().replace(/번$/,'')==='103')&&(!r.team||String(r.team).trim().split('-')[0].replace(/반$/,'')===String(team))&&(!r.link||(+r.link.mode===+mode&&+r.link.part===+part))).map(r=>r.kind))
+ const duties=new Set(calendarPlan().entries.filter(r=>r.date===date&&(!r.route||String(r.route).trim().replace(/번$/,'')==='103')&&(!r.team||String(r.team).trim().split('-')[0].replace(/반$/,'')===String(team))&&(!r.link||(+r.link.mode===+mode&&+r.link.part===+part))).map(r=>r.kind))
  for(const [kind,key] of [['오전','am'],['오후','pm']]){
   const active=duties.has(kind)
   $w('route').classList.toggle('my'+key.toUpperCase(),active)
@@ -2238,7 +2241,7 @@ function route(){
 function jump(){route();$w('route').scrollIntoView({block:'start'})}
 let loadedDuty=''
 function registeredDuty(){
- for(const r of list()){
+ for(const r of calendarPlan().entries){
   if(r.date!==date||!['오전','오후'].includes(r.kind)||r.route&&String(r.route).trim().replace(/번$/,'')!=='103')continue
   const t=String(r.team||'').trim().split('-')[0].replace(/반$/,'')
   if(!t)continue
@@ -2253,24 +2256,52 @@ function syncDuty(force){
 }
 function move(d){date=d;part=group(d);$w('search').value='';syncDuty(true);route();draw()}
 $w('returnDuty').onclick=()=>{syncDuty(true);route()}
-function details(){
- const q=$w('search').value.trim(),a=list().filter(r=>q?matches(r,q):r.date===date).sort((x,y)=>y.date.localeCompare(x.date)||x.start.localeCompare(y.start))
+// 12/29 일반 휴무를 기준으로 6일마다 휴무, 12일마다 같은 근무조가 돌아온다.
+function calendarPlan(){
+ const entries=list(),occupied=new Set(entries.map(r=>r.date))
+ function plan(d,kind,fields={}){
+   if(occupied.has(d))return
+   entries.push({date:d,kind,planned:true,start:'',end:'',memo:'',...fields})
+   occupied.add(d)
+ }
+ for(let d='2026-12-29';d<'2028-01-01';d=add(d,6))plan(d,'휴무')
+ for(const d of ['2026-12-30','2027-01-11','2027-01-21'])plan(d,'휴무(지정)')
+ let slot=0
+ for(let d='2026-12-28';d<='2027-02-05';d=add(d,1)){
+   const t=String(19-slot++%5)
+   if(group(d)!==0||occupied.has(d)||holiday80(d))continue
+   const offset=(Date.parse(d)-Date.parse('2026-12-29'))/86400000
+   const pm=Math.floor(offset/6)%2===0,k=pm?'오후':'오전',a=tables[1][0][t]
+   plan(d,k,{origin:'성주사발',route:'103',team:t,bus:'3741',link:{mode:1,part:0},
+     start:pm?a[2][3]:a[0][3],end:pm?a[5][0]:a[2][3],memo:shiftMemo(k),autoMemo:true,overnight:false,done:false})
+ }
+ return {entries}
+}
+function plannedRow(r,q){
+ return '<div class="entry79" style="'+tint(r)+'"><div class="shift79"><div>'+(off(r)?'종일':r.start+'<br><small>'+r.end+'</small>')+'</div><div class="memoSwipe79"><strong style="color:var(--fg)">'+(q?r.date+' · ':'')+esc(fmt(r))+'</strong><small>'+(off(r)?'예정':'예정 · 3741호')+'</small><p>'+esc(r.memo)+'</p></div></div><button data-planned="'+r.date+'">'+(q?'날짜 보기':'수정 및 저장')+'</button></div>'
+}
+function details(plan=calendarPlan()){
+
+ const q=$w('search').value.trim(),a=plan.entries.filter(r=>q?matches(r,q):r.date===date).sort((x,y)=>y.date.localeCompare(x.date)||x.start.localeCompare(y.start))
  $w('date').textContent=date.slice(0,4)+'년 '+ymd(date)
  $w('date').classList.toggle('current79',date===today())
  const holiday=holiday80(date)
  $w('date').classList.toggle('public79',!!holiday)
  $w('holidayLabel').textContent=holiday?'공휴일 · '+holiday:''
  $w('note').textContent=q?'검색 결과 '+a.length+'건':''
- $w('list').innerHTML=a.map(r=>'<div class="entry79" style="'+tint(r)+'">'+(q?'<button class="'+(holiday80(r.date)?'public79':'')+'" data-op="date" data-id="'+esc(r.id)+'">'+esc(r.date)+(holiday80(r.date)?' · 공휴일 · '+esc(holiday80(r.date)):'')+'</button>':'')+'<div class="shift79" style="'+(off(r)?'color:var(--fg)':'')+'"><div>'+(off(r)?'종일':esc(r.start)+'<br><small>'+(r.overnight?'익일 ':'')+esc(r.end)+'</small>')+'</div><div class="memoSwipe79"><strong>'+(r.done?'✓ ':'')+esc(fmt(r))+'</strong><small>'+esc([r.bus&&r.bus+'호',r.place,r.link&&(Number(r.link.mode)===1?(r.title?'방학감차':''):'일반')].filter(Boolean).join(' · '))+'</small><p>'+esc(r.memo)+'</p></div></div><div class="flex79">'+(r.link?'<button data-op="route" data-id="'+esc(r.id)+'">시간표</button>':'')+['수정','복사','삭제'].map(k=>'<button data-op="'+k+'" data-id="'+esc(r.id)+'">'+k+'</button>').join('')+'</div></div>').join('')||'<div class="empty79 memoSwipe79"><small>'+(q?'검색 결과가 없습니다.':'등록된 근무가 없습니다.')+'</small></div>'
+ $w('list').innerHTML=a.map(r=>r.planned?plannedRow(r,q):'<div class="entry79" style="'+tint(r)+'">'+(q?'<button class="'+(holiday80(r.date)?'public79':'')+'" data-op="date" data-id="'+esc(r.id)+'">'+esc(r.date)+(holiday80(r.date)?' · 공휴일 · '+esc(holiday80(r.date)):'')+'</button>':'')+'<div class="shift79" style="'+(off(r)?'color:var(--fg)':'')+'"><div>'+(off(r)?'종일':esc(r.start)+'<br><small>'+(r.overnight?'익일 ':'')+esc(r.end)+'</small>')+'</div><div class="memoSwipe79"><strong>'+(r.done?'✓ ':'')+esc(fmt(r))+'</strong><small>'+esc([r.bus&&r.bus+'호',r.place,r.link&&(Number(r.link.mode)===1?(r.title?'방학감차':''):'일반')].filter(Boolean).join(' · '))+'</small><p>'+esc(r.memo)+'</p></div></div><div class="flex79">'+(r.link?'<button data-op="route" data-id="'+esc(r.id)+'">시간표</button>':'')+['수정','복사','삭제'].map(k=>'<button data-op="'+k+'" data-id="'+esc(r.id)+'">'+k+'</button>').join('')+'</div></div>').join('')||'<div class="empty79 memoSwipe79"><small>'+(q?'검색 결과가 없습니다.':'등록된 근무가 없습니다.')+'</small></div>'
 }
 function draw(){
  const m=ym(date),first=m+'-01',last=new Date(Date.UTC(+m.slice(0,4),+m.slice(5),0)).getUTCDate(),n=Math.ceil((last+day(first))/7)*7
- const month=list().filter(r=>ym(r.date)===m)
+ const plan=calendarPlan(),month=plan.entries.filter(r=>ym(r.date)===m)
+ const projected=month.filter(r=>r.planned).length
+ $w('cycle').hidden=!projected
+ $w('cycle').textContent='점선은 자동 일정입니다. 월 합계에 근무 '+month.filter(r=>r.planned&&!off(r)).length+'일 · 휴무 '+month.filter(r=>r.planned&&off(r)).length+'일을 포함합니다.'
  $w('range').hidden=!!extra80[m.slice(0,4)]
  $w('month').value=m;$w('days').classList.toggle('mini79',mini);$w('mode').textContent=mini?'상세 보기':'간편 보기'
  $w('days').innerHTML=Array.from({length:n},(_,i)=>{
- const d=add(first,i-day(first)),h=holiday80(d),a=list().filter(x=>x.date===d)
- return '<button data-date="'+d+'" title="'+h+'" aria-label="'+ymd(d)+h+' '+a.length+'건" class="cell79 '+(h?'red80 ':'')+(ym(d)!==m?'out79 ':'')+(d===date?'sel79 ':'')+(d===today()?'now79':'')+'"><b>'+Number(d.slice(-2))+'</b>'+badge80(h)+(mini?'<span class="dots79">'+a.slice(0,4).map(r=>'<i style="'+tint(r)+'"></i>').join('')+'</span>':a.slice(0,2).map(r=>'<span class="tag79" style="'+tint(r)+'">'+esc(code(r))+'</span>').join('')+(a.length>2?'+'+(a.length-2):''))+'</button>'
+ const d=add(first,i-day(first)),h=holiday80(d),a=plan.entries.filter(x=>x.date===d)
+ return '<button data-date="'+d+'" title="'+h+'" aria-label="'+ymd(d)+h+' '+(a[0]?.planned?'예정 '+code(a[0]):a.length+'건')+'" class="cell79 '+(h?'red80 ':'')+(ym(d)!==m?'out79 ':'')+(d===date?'sel79 ':'')+(d===today()?'now79':'')+'"><b>'+Number(d.slice(-2))+'</b>'+badge80(h)+(a[0]?.planned?'<span class="cycleTag" style="'+tint(a[0])+'">'+esc(code(a[0]))+'</span>':mini&&a.some(off)?'<span class="tag79" style="'+tint(a.find(off))+'">'+esc(a.find(off).kind)+'</span>'+(a.some(r=>!off(r))?'<span class="dots79">'+a.filter(r=>!off(r)).map(r=>'<i style="'+tint(r)+'"></i>').join('')+'</span>':''):mini?'<span class="dots79">'+a.slice(0,4).map(r=>'<i style="'+tint(r)+'"></i>').join('')+'</span>':a.slice(0,2).map(r=>'<span class="tag79" style="'+tint(r)+'">'+esc(code(r))+'</span>').join('')+(a.length>2?'+'+(a.length-2):''))+'</button>'
  }).join('')
  // 근무 구분별로는 등록 건수, 일수는 같은 날짜를 한 번씩만 집계한다.
  const workDays=new Set(),offDays=new Set(),counts=new Map()
@@ -2284,7 +2315,7 @@ function draw(){
  $w('holidayWork').textContent=[...workDays].filter(d=>holiday80(d)).length+'일'
  $w('offDays').textContent=offDays.size+'일'
  markDuty()
- details()
+ details(plan)
 }
 function suggest(){
  const q=$w('query').value,d=field('date').value||date,map=new Map()
@@ -2370,6 +2401,14 @@ $w('query').oninput=suggest;field('date').onchange=suggest;field('kind').onchang
 $w('cancel').onclick=close;dlg.oncancel=e=>{e.preventDefault();close()}
 $w('days').onclick=e=>{const b=e.target.closest('[data-date]');if(b)move(b.dataset.date)}
 $w('list').onclick=e=>{
+ const planned=e.target.closest('[data-planned]')
+ if(planned){
+   const d=planned.dataset.planned
+   if($w('search').value.trim()){move(d);return}
+   const r=calendarPlan().entries.find(x=>x.date===d&&x.planned)
+   if(r)open(r)
+   return
+ }
  const b=e.target.closest('[data-op]');if(!b)return
  const r=list().find(x=>x.id===b.dataset.id);if(!r)return
  switch(b.dataset.op){
@@ -2379,7 +2418,7 @@ $w('list').onclick=e=>{
  case '삭제':if(confirm(r.date+' '+fmt(r)+' 일정을 삭제할까요?'))commit(list().filter(x=>x.id!==r.id));break
  case 'route':move(r.date);mode=r.link.mode;part=r.link.part;team=r.team;jump()
  }}
-$w('search').oninput=details
+$w('search').oninput=()=>details()
 $w('new').onclick=$w('add').onclick=()=>open()
 $w('showRoute').onclick=jump;$w('closeRoute').onclick=()=>$w('calendar').scrollIntoView({block:'start'})
 $w('mode').onclick=()=>{mini=!mini;draw()}
@@ -2399,6 +2438,24 @@ memoArea.addEventListener('touchend',e=>{
  move(add(date,dx<0?1:-1))
 },{passive:true})
 memoArea.addEventListener('click',e=>{if(e.detail&&Date.now()<blockUntil){e.preventDefault();e.stopPropagation()}},true)
+const grid=$w('days')
+let originTouch=null,suppressTap=0
+grid.addEventListener('touchstart',e=>{
+ originTouch=e.touches.length===1?e.touches[0]:null
+ suppressTap=0
+},{passive:true})
+grid.addEventListener('touchcancel',()=>{originTouch=null})
+grid.addEventListener('touchend',e=>{
+ const start=originTouch;originTouch=null
+ if(!start||e.touches.length||!e.changedTouches.length)return
+ const end=e.changedTouches[0],x=end.clientX-start.clientX,y=end.clientY-start.clientY
+ if(Math.abs(x)<48||Math.abs(x)<1.6*Math.abs(y))return
+ suppressTap=Date.now()+450
+ $w(x<0?'next':'prev').click()
+},{passive:true})
+grid.addEventListener('click',e=>{
+ if(e.detail&&Date.now()<suppressTap){e.preventDefault();e.stopImmediatePropagation()}
+},true)
 $w('month').onchange=e=>{if(e.target.value)move(e.target.value+'-01')}
 for(const [k,n] of [['prev',-1],['next',1]])$w(k).onclick=()=>move(new Date(Date.UTC(+date.slice(0,4),+date.slice(5,7)-1+n,1)).toISOString().slice(0,10))
 window.renderWork79=()=>{syncDuty(false);route();draw()}
