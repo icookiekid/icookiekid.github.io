@@ -200,6 +200,14 @@
     .panel { padding: 26px; margin-bottom: 18px; }
     .card { padding: 22px; }
     .list { display: grid; gap: 14px; margin-top: 16px; }
+    #diaryList {gap:8px}
+    #diaryList details.list-item {padding:0;overflow-wrap:anywhere}
+    #diaryList summary {display:flex;align-items:center;justify-content:space-between;min-height:50px;padding:12px 16px;cursor:pointer;color:var(--brown-dark);font-weight:700;list-style:none}
+    #diaryList summary::-webkit-details-marker {display:none}
+    #diaryList summary::after {content:"";width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);margin:0 3px 4px}
+    #diaryList details[open] summary::after {transform:rotate(225deg);margin:4px 3px 0}
+    #diaryList .diary-detail {border-top:1px solid var(--line);padding:14px 16px}
+    #diaryList details:not([open]) .diary-detail {display:none}
     .list-item { padding: 18px; box-shadow: 0 10px 28px rgba(77, 51, 32, 0.08); }
     .list-item .meta { color: var(--muted); font-size: 13px; margin-bottom: 6px; }
     .empty { color: var(--muted); padding: 16px; border: 1px dashed var(--line); border-radius: 18px; background: rgba(255,255,255,0.35); }
@@ -1362,13 +1370,15 @@ function renderAll() {
       const box = $("#diaryList");
       if (!box) return;
       box.innerHTML = state.diary.length ? state.diary.map((item) => `
-        <article class="list-item">
-          <div class="meta">${escapeHtml(formatDate(item.date))} · ${escapeHtml(item.mood || "기분 미입력")}</div>
+        <details class="list-item">
+          <summary>${escapeHtml(formatDate(item.date))}</summary>
+          <div class="diary-detail">
+          <div class="meta">${escapeHtml(item.mood || "기분 미입력")}</div>
           <h3>${escapeHtml(item.title)}</h3>
           <p>${escapeHtml(item.body).replace(/\n/g, "<br>")}</p>
           ${safeImageSrc(item.photo) ? `<img class="thumb" src="${safeImageSrc(item.photo)}" alt="일기 사진">` : ""}
-          <div class="actions"><button class="btn btn-small btn-secondary" type="button" data-edit="diary" data-id="${item.id}">수정</button><button class="btn btn-small btn-danger" type="button" data-delete="diary" data-id="${item.id}">삭제</button></div>
-        </article>`).join("") : `<div class="empty">아직 저장된 일기가 없습니다.</div>`;
+          <div class="actions"><button class="btn btn-small btn-secondary" type="button" data-edit="diary" data-id="${escapeHtml(String(item.id))}">수정</button><button class="btn btn-small btn-danger" type="button" data-delete="diary" data-id="${escapeHtml(String(item.id))}">삭제</button></div>
+        </div></details>`).join("") : `<div class="empty">아직 저장된 일기가 없습니다.</div>`;
     }
 
     function renderMemos() {
