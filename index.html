@@ -697,6 +697,10 @@
 #book75 :is(button,select,input){font:inherit;width:auto;min-width:0;max-width:100%;padding:8px 11px;border:1px solid #cedbe3;border-radius:9px;color:#16344e;background:white;cursor:pointer;height:40px}
 #book75 #clear75{color:#9e2231;border-color:#dca8ae;background:#fff7f7;height:auto;min-height:44px;font-weight:700}
 #book75 #scope75{width:100%;height:44px}
+#book75 .bankSort75{display:grid;grid-template-columns:1fr 44px 44px;align-items:center;gap:6px;padding:6px 0;border-top:1px solid #e2e9ed}
+#book75 .bankSort75 strong{overflow-wrap:anywhere}
+#book75 .bankSort75 button{height:44px;padding:0;font-size:21px;font-weight:700;color:#08675e}
+#book75 .bankSort75 button:disabled{color:#aebac4;background:#f3f6f8;cursor:default}
 #book75 button:hover{border-color:#008775}
 #book75 .on75{background:#096d63;color:white;border-color:#096d63}
 #book75 .box75{margin:10px 0;padding:15px;border:1px solid #dfE7ee;border-radius:14px;background:white;box-shadow:0 3px 12px #16344e06}
@@ -1795,7 +1799,7 @@ function merge78(base,mine,theirs,choice=''){
      if(!key)return false
      const s=JSON.stringify(key);if(keys.has(s))return true;keys.add(s);return false
    })
-   result.book75=invalid?pick(base.book75,mine.book75,theirs.book75,'가계부 전체 (연결 또는 중복 충돌)'):JSON.stringify({resetId:b.resetId,day:pick(a.day,b.day,c.day,'월급날'),items})
+   result.book75=invalid?pick(base.book75,mine.book75,theirs.book75,'가계부 전체 (연결 또는 중복 충돌)'):JSON.stringify({bankOrder:pick(a.bankOrder||[],b.bankOrder||[],c.bankOrder||[],"통장 순서"),resetId:b.resetId,day:pick(a.day,b.day,c.day,'월급날'),items})
  }else result.book75=pick(base.book75,mine.book75,theirs.book75,'가계부 전체')
  return {result,issues}
 }
@@ -2039,7 +2043,11 @@ function at(m,d){return m+'-'+String(Math.min(d,+plus(shift(m,1)+'-01',-1).slice
 let data,month='',tab='대시보드',edit='',filter='',search='',notice='',selected='',all=false
 const names='대시보드 거래내역 신용카드사용 카드청구예정 카드납부 계좌설정 카드설정 설정 분류설정 청구조정 청구확정 할부상세조회 정기예정 미래잔액 월간분석 예산 자산기록 자산추이 오류점검 시작안내'.split(' ')
 const blank=()=>({day:1,items:[["수입", "급여"], ["수입", "상여"], ["수입", "이자·배당"], ["수입", "기타수입"], ["지출", "식비"], ["지출", "생활용품"], ["지출", "주거·관리비"], ["지출", "공과금"], ["지출", "통신비"], ["지출", "보험료"], ["지출", "구독료"], ["지출", "교통비"], ["지출", "차량·정비"], ["지출", "의료·건강"], ["지출", "교육"], ["지출", "문화·여가"], ["지출", "의류·미용"], ["지출", "여행"], ["지출", "선물·경조사"], ["지출", "세금·수수료"], ["지출", "반려동물"], ["지출", "대출이자"], ["지출", "기타지출"], ["지출", "저축·투자 관련비용"]].map(([type,name])=>({id:uid(),kind:'분류설정',type,name}))})
-const list=k=>data.items.filter(r=>r.kind===k),find=id=>data.items.find(r=>r.id===id),label=id=>find(id)?.name||'—',banks=()=>list('계좌설정'),cards=()=>list('카드설정'),tx=()=>list('거래내역'),uses=()=>list('신용카드사용'),payments=()=>list('카드납부')
+const list=k=>data.items.filter(r=>r.kind===k),find=id=>data.items.find(r=>r.id===id),label=id=>find(id)?.name||'—',banks=()=>{
+ const byId=new Map(list('계좌설정').map(r=>[r.id,r]))
+ const order=Array.isArray(data.bankOrder)?data.bankOrder:[]
+ return [...new Set([...order,...byId.keys()])].map(id=>byId.get(id)).filter(Boolean)
+},cards=()=>list('카드설정'),tx=()=>list('거래내역'),uses=()=>list('신용카드사용'),payments=()=>list('카드납부')
 const bookDate=()=>data.resetId&&now()<'2027-01-01'?'2027-01-01':now()
 function current(){if(data.resetId&&now()<'2027-01-01')return '2027-01';let m=now().slice(0,7);return now()<at(m,data.day)?shift(m,-1):m}
 const inside=(d,m)=>d>=at(m,data.day)&&d<at(shift(m,1),data.day)
@@ -2112,6 +2120,11 @@ let value=r[k]??v,attr=' name="'+k+'" '+(optional?'':'required'),range=limits[t]
 return '<label>'+h+(Array.isArray(t)?'<select'+attr+'>'+(!t.length?'<option value="">먼저 등록하세요</option>':opts(t,value))+'</select>':'<input '+attr+' type="'+(range?'number':t)+'" '+(range?'min="'+range[0]+'" max="'+range[1]+'" step="'+(t==='rate'?'0.01':'1')+'"':'maxlength="120"')+' value="'+esc(value)+'">')+'</label>'
 }).join('')+'<button class="on75">'+(edit?'수정 저장':'저장')+'</button>'+(edit?'<button type="button" data-tab="'+tab+'">취소</button>':'')+'</div></form>'
 }
+function bankSort75(){
+ const rows=banks()
+ return rows.map((b,i)=>'<div class="bankSort75"><strong>'+(i+1)+'. '+esc(b.name)+'</strong>'+
+ [-1,1].map(step=>'<button type="button" data-bank="'+esc(b.id)+'" data-step="'+step+'" aria-label="'+esc(b.name)+(step<0?' 위로':' 아래로')+' 이동"'+(rows[i+step]?'':' disabled')+'>'+(step<0?'↑':'↓')+'</button>').join('')+'</div>').join('')
+}
 function view(){
 let bs=bills(),rows=list(tab),s='',stats=spending(month),end=plus(at(shift(month,1),data.day),-1)
 let metrics=[['남은 소득',stats.net],['수입',stats.inc],['전체 소비',stats.out],['현재 통장 잔액',sum(banks(),balance)]]
@@ -2128,7 +2141,7 @@ case '대시보드':
 if(!banks().length)body+=box('처음 사용하시나요?',link('설정','1. 월급날')+' '+link('계좌설정','2. 계좌 등록')+' '+link('카드설정','3. 카드 연결')+' '+link('시작안내'))
 body+=box('통장별 잔액',bankTable())+box('선택 월 카드 청구',billsTable(bs.filter(b=>b.bill===month)))+box('최근 거래',history(period.sort((a,b)=>b.date.localeCompare(a.date)).slice(0,8)))
 body+=box('카드별 사용액',table('카드|종류|사용액',cards().map(c=>[c.name,c.type,sum(period.filter(r=>r.card===c.id),r=>r.plan==='취소'?-r.amount:r.amount)])))+box('수입 상세',table('분류|금액',list('분류설정').filter(c=>c.type==='수입').map(c=>[c.name,spending(month,c.id).inc])));break
-case '계좌설정':s=bankTable();break
+case '계좌설정':s='<div id="bankTable75">'+bankTable()+'</div>'+ (banks().length?'<h3 style="margin-top:18px">통장 순서</h3><small>화살표를 누르면 한 칸씩 이동하고 자동 저장됩니다.</small><div id="bankSort75">'+bankSort75()+'</div>':'');break
 case '카드설정':s=table('카드|종류|계좌|마감일|결제일|관리',rows.map(r=>[r.name,r.type,label(r.bank),r.cut?r.cut+'일':'—',r.day?r.day+'일':'—',act(r)]));break
 case '분류설정':s=table('구분|분류|관리',rows.map(r=>[r.type,r.name,act(r)]));break
 case '거래내역':case '신용카드사용':case '카드납부':{
@@ -2169,11 +2182,13 @@ if(tab==='대시보드'||tab==='설정')body+=box('2027년 1월 1일부터 새�
 root.innerHTML=body+(s?box(tab+' · '+(rows.length?'등록 '+rows.length+'건':'조회'),s):'')
 }
 function go(t,id=''){dirtyForms.delete('entry75');if(id)dirtyForms.add('entry75');tab=t;edit=id;filter=search=notice='';all=false;view()}
-function save(next){
+function save(next,orderOnly=false){
 let prev=state.book75
 source=state.book75=JSON.stringify(next)
 try{saveLocalData()}catch(e){source=prev;if(prev===undefined)delete state.book75;else state.book75=prev;throw e}
-data=next;edit='';notice='이 기기에 저장했습니다.';view()
+data=next
+if(orderOnly)return
+edit='';notice='이 기기에 저장했습니다.';view()
 }
 const refs=id=>data.items.some(x=>[x.bank,x.to,x.card,x.cat].includes(id))
 function read(f){let a=Object.fromEntries(new FormData(f));for(let {k,t} of fields(a))if(limits[t]&&a[k]!==''&&a[k]!=null)a[k]=Number(a[k]);return a}
@@ -2196,7 +2211,7 @@ function resetLedger75(){
    alert('동기화가 완료된 후 다시 시도해 주세요.');return
  }
  const keep=scope==='keep'
- const next=keep?{day:1,items:data.items.filter(r=>['계좌설정','카드설정','분류설정'].includes(r.kind)).map(r=>r.kind==='계좌설정'?{...r,date:'2026-12-31',amount:0,real:''}:r)}:blank()
+ const next=keep?{day:1,bankOrder:banks().map(b=>b.id),items:data.items.filter(r=>['계좌설정','카드설정','분류설정'].includes(r.kind)).map(r=>r.kind==='계좌설정'?{...r,date:'2026-12-31',amount:0,real:''}:r)}:blank()
  const count=keep?data.items.length-next.items.length:data.items.length
  const msg=[session?'로그인 계정과 동기화된 기기에 적용됩니다.':'이 기기의 비로그인 가계부에만 적용됩니다.',
  '2027년 1월 1일부터 다시 시작합니다. 모든 기간의 '+count+'개 항목을 삭제합니다. 2027년 입력분과 남은 할부도 포함됩니다.',
@@ -2210,6 +2225,21 @@ function resetLedger75(){
 }
 root.onclick=async e=>{
 let t=e.target.closest('button');if(!t)return
+if(t.dataset.step&&tab==='계좌설정'){
+ const order=banks().map(r=>r.id),i=order.indexOf(t.dataset.bank),step=Number(t.dataset.step),j=i+step
+ if(i<0||Math.abs(step)!==1||j<0||j>=order.length)return
+ ;[order[i],order[j]]=[order[j],order[i]]
+ try{save({...data,bankOrder:order},true)}catch{alert('통장 순서를 저장하지 못했습니다.');return}
+ const body=$('#bankTable75 tbody'),row=body.rows[i],other=body.rows[j]
+ body.insertBefore(row,step<0?other:other.nextSibling)
+ const panel=$('#bankSort75')
+ panel.innerHTML=bankSort75()
+ const controls=panel.children[j].querySelectorAll('button')
+ const target=controls[step<0?0:1]
+ ;(target.disabled?controls[step<0?1:0]:target).focus({preventScroll:true})
+ $('#msg75').textContent='통장 순서를 저장했습니다.'
+ return
+}
 let {tab:dest,mod,del}=t.dataset
 if(dest)return go(dest)
 if(mod){go(find(mod).kind,mod);$('#editor75').scrollIntoView({block:'center'});return}
