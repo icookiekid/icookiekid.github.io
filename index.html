@@ -513,6 +513,12 @@
 #work79 .cell79.sel79{background:#edf7f5;box-shadow:inset 0 0 0 2px #48a99a;border-radius:10px}
 #work79 .cell79 b{margin:0 auto;width:30px;line-height:30px;border-radius:50%}
 #work79 .now79 b{background:#d73944;color:white}
+#work79 .grid79>.now79:nth-child(7n):not(.red80) b{background:#365fdc}
+#work79 #date79.sat79,#work79 #guide79 .sat79,#work79 button.sat79,#work79 #group79.sat79{color:#254fc6;font-weight:800}
+#work79 #date79.sun79,#work79 #guide79 .sun79,#work79 button.sun79,#work79 #group79.sun79{color:#c42b3a;font-weight:800}
+#work79 #date79.sat79{background:#eaf0ff}
+#work79 #date79.sun79{background:#ffebee}
+#work79 #date79.current79:is(.sat79,.sun79){box-shadow:inset 0 0 0 2px currentColor}
 #work79 .tag79{display:block;font-size:12px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;background:var(--tint);color:var(--fg);border-left:3px solid var(--shade);padding:2px 3px;text-align:left;border-radius:4px}
 #work79 #days79{touch-action:pan-y pinch-zoom}
 #work79 .dots79{display:flex;justify-content:center;gap:3px}
@@ -2206,6 +2212,7 @@ function holiday80(d){
  const y=d.slice(0,4),k=d.slice(5)
  return extra80[y]?.[k]||fixed80[k]||(+y>=2026&&({'05-01':'노동절','07-17':'제헌절'})[k])||''
 }
+const dateTone79=d=>holiday80(d)?'public79':day(d)===6?'sat79':day(d)===0?'sun79':''
 const shift80=k=>k==='지정휴무'?'휴무(지정)':k
 function badge80(h){
  if(!h)return ''
@@ -2246,9 +2253,11 @@ function route(){
  $w('sheet').value=mode
  $w('group').innerHTML=tables[mode].map((x,i)=>opt(i,['평일','토요일','일요일'][i]+' · '+Object.keys(x)[0]+'~'+Object.keys(x).at(-1)+'반')).join('')
  $w('group').value=part
+ $w('group').classList.toggle('sat79',+part===1)
+ $w('group').classList.toggle('sun79',+part===2)
  $w('team').innerHTML=teams.map((t,i)=>opt(t,t+'-'+(i+1)+'반')).join('');$w('team').value=team
  const a=rows()
- $w('guide').innerHTML=(holiday80(date)?'<span class="holiday80">'+ymd(date)+' · 공휴일 · '+holiday80(date)+'</span>':ymd(date))+' · '+esc(String(team))+'-'+(teams.indexOf(String(team))+1)+'반 · 요일별 구분은 추정입니다. 공휴일 등 실제 배차에 맞춰 선택하세요.'
+ $w('guide').innerHTML=(holiday80(date)?'<span class="holiday80">'+ymd(date)+' · 공휴일 · '+holiday80(date)+'</span>':'<span class="'+dateTone79(date)+'">'+ymd(date)+'</span>')+' · '+esc(String(team))+'-'+(teams.indexOf(String(team))+1)+'반 · 요일별 구분은 추정입니다. 공휴일 등 실제 배차에 맞춰 선택하세요.'
  const last= a[5].reduce((n,v,j)=>v?j:n,0)
  function band(i,j){
    if(i<0||i>=6||j<0||j>=7||i===0&&j<3||i===5&&j>last)return ''
@@ -2310,10 +2319,11 @@ function details(){
  $w('date').textContent=date.slice(0,4)+'년 '+ymd(date)
  $w('date').classList.toggle('current79',date===today())
  const holiday=holiday80(date)
- $w('date').classList.toggle('public79',!!holiday)
+ $w('date').classList.remove('public79','sat79','sun79')
+ const tone=dateTone79(date);if(tone)$w('date').classList.add(tone)
  $w('holidayLabel').textContent=holiday?'공휴일 · '+holiday:''
  $w('note').textContent=q?'검색 결과 '+a.length+'건':''
- $w('list').innerHTML=a.map(r=>'<div class="entry79" style="'+tint(r)+'">'+(q?'<button class="'+(holiday80(r.date)?'public79':'')+'" data-op="date" data-id="'+esc(r.id)+'">'+esc(r.date)+(holiday80(r.date)?' · 공휴일 · '+esc(holiday80(r.date)):'')+'</button>':'')+'<div class="shift79" style="'+(off(r)?'color:var(--fg)':'')+'"><div>'+(off(r)?'종일':esc(r.start)+'<br><small>'+(r.overnight?'익일 ':'')+esc(r.end)+'</small>')+'</div><div class="memoSwipe79"><strong>'+(r.done?'✓ ':'')+esc(fmt(r))+'</strong><small>'+esc([r.bus&&r.bus+'호',r.place,r.link&&(Number(r.link.mode)===1?(r.title?'방학감차':''):'일반')].filter(Boolean).join(' · '))+'</small><p>'+esc(r.memo)+'</p></div></div><div class="flex79">'+(r.link?'<button data-op="route" data-id="'+esc(r.id)+'">시간표</button>':'')+['수정','복사','삭제'].map(k=>'<button data-op="'+k+'" data-id="'+esc(r.id)+'">'+k+'</button>').join('')+'</div></div>').join('')||'<div class="empty79 memoSwipe79"><small>'+(q?'검색 결과가 없습니다.':'등록된 근무가 없습니다.')+'</small></div>'
+ $w('list').innerHTML=a.map(r=>'<div class="entry79" style="'+tint(r)+'">'+(q?'<button class="'+dateTone79(r.date)+'" data-op="date" data-id="'+esc(r.id)+'">'+esc(r.date)+(holiday80(r.date)?' · 공휴일 · '+esc(holiday80(r.date)):'')+'</button>':'')+'<div class="shift79" style="'+(off(r)?'color:var(--fg)':'')+'"><div>'+(off(r)?'종일':esc(r.start)+'<br><small>'+(r.overnight?'익일 ':'')+esc(r.end)+'</small>')+'</div><div class="memoSwipe79"><strong>'+(r.done?'✓ ':'')+esc(fmt(r))+'</strong><small>'+esc([r.bus&&r.bus+'호',r.place,r.link&&(Number(r.link.mode)===1?(r.title?'방학감차':''):'일반')].filter(Boolean).join(' · '))+'</small><p>'+esc(r.memo)+'</p></div></div><div class="flex79">'+(r.link?'<button data-op="route" data-id="'+esc(r.id)+'">시간표</button>':'')+['수정','복사','삭제'].map(k=>'<button data-op="'+k+'" data-id="'+esc(r.id)+'">'+k+'</button>').join('')+'</div></div>').join('')||'<div class="empty79 memoSwipe79"><small>'+(q?'검색 결과가 없습니다.':'등록된 근무가 없습니다.')+'</small></div>'
 }
 function draw(){
  const m=ym(date),first=m+'-01',last=new Date(Date.UTC(+m.slice(0,4),+m.slice(5),0)).getUTCDate(),n=Math.ceil((last+day(first))/7)*7
