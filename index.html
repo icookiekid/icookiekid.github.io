@@ -709,6 +709,9 @@
 #book75 .bankSort75 strong{overflow-wrap:anywhere}
 #book75 .bankSort75 button{height:44px;padding:0;font-size:21px;font-weight:700;color:#08675e}
 #book75 .bankSort75 button:disabled{color:#aebac4;background:#f3f6f8;cursor:default}
+#book75 .signed75{display:grid;grid-template-columns:minmax(0,1fr) 44px;align-items:end;gap:5px}
+#book75 .signed75 button{font-size:20px;padding:0;min-height:44px;color:#096d63}
+#book75 .signed75 input{min-height:44px}
 #book75 button:hover{border-color:#008775}
 #book75 .on75{background:#096d63;color:white;border-color:#096d63}
 #book75 .box75{margin:10px 0;padding:15px;border:1px solid #dfE7ee;border-radius:14px;background:white;box-shadow:0 3px 12px #16344e06}
@@ -2127,7 +2130,10 @@ const limits={day:[1,31],delay:[0,2],count:[2,60],rate:[0,30],positive:[1,1e14],
 function form(r){
 return '<form id="entry75"><div class="fields75">'+fields(r).map(({k,h,t,v,optional})=>{
 let value=r[k]??v,attr=' name="'+k+'" '+(optional?'':'required'),range=limits[t]
-return '<label>'+h+(Array.isArray(t)?'<select'+attr+'>'+(!t.length?'<option value="">먼저 등록하세요</option>':opts(t,value))+'</select>':'<input '+attr+' type="'+(range?'number':t)+'" '+(range?'min="'+range[0]+'" max="'+range[1]+'" step="'+(t==='rate'?'0.01':'1')+'"':'maxlength="120"')+' value="'+esc(value)+'">')+'</label>'
+if(range)attr+=' inputmode="'+(t==='rate'?'decimal':'numeric')+'"'
+const labelHtml='<label>'+h+(Array.isArray(t)?'<select'+attr+'>'+(!t.length?'<option value="">먼저 등록하세요</option>':opts(t,value))+'</select>':'<input '+attr+' type="'+(range?'number':t)+'" '+(range?'min="'+range[0]+'" max="'+range[1]+'" step="'+(t==='rate'?'0.01':'1')+'"':'maxlength="120"')+' value="'+esc(value)+'">')+'</label>'
+if(t!=='number')return labelHtml
+return '<div class="signed75">'+labelHtml+'<button type="button" data-sign75 aria-label="'+esc(h)+' 부호 변경" title="금액 입력 후 양수·음수 전환">±</button></div>'
 }).join('')+'<button class="on75">'+(edit?'수정 저장':'저장')+'</button>'+(edit?'<button type="button" data-tab="'+tab+'">취소</button>':'')+'</div></form>'
 }
 function bankSort75(){
@@ -2235,6 +2241,15 @@ function resetLedger75(){
 }
 root.onclick=async e=>{
 let t=e.target.closest('button');if(!t)return
+if(t.hasAttribute('data-sign75')){
+ const input=t.parentElement.querySelector('input')
+ if(input.value!==''&&Number.isFinite(input.valueAsNumber)){
+   input.value=String(-input.valueAsNumber)
+   input.dispatchEvent(new Event('input',{bubbles:true}))
+ }
+ input.focus()
+ return
+}
 if(t.dataset.step&&tab==='계좌설정'){
  const order=banks().map(r=>r.id),i=order.indexOf(t.dataset.bank),step=Number(t.dataset.step),j=i+step
  if(i<0||Math.abs(step)!==1||j<0||j>=order.length)return
