@@ -712,6 +712,7 @@
 #book75 .signed75{display:grid;grid-template-columns:minmax(0,1fr) 44px;align-items:end;gap:5px}
 #book75 .signed75 button{font-size:20px;padding:0;min-height:44px;color:#096d63}
 #book75 .signed75 input{min-height:44px}
+#book75 #smsRaw{font:16px/1.5 system-ui;width:100%;max-width:100%;padding:10px;border:1px solid #cedbe3;border-radius:10px;resize:vertical;margin-bottom:10px}
 #book75 button:hover{border-color:#008775}
 #book75 .on75{background:#096d63;color:white;border-color:#096d63}
 #book75 .box75{margin:10px 0;padding:15px;border:1px solid #dfE7ee;border-radius:14px;background:white;box-shadow:0 3px 12px #16344e06}
@@ -2054,7 +2055,7 @@ const local=d=>new Date(+d-d.getTimezoneOffset()*60000).toISOString().slice(0,10
 function shift(m,n){let [y,k]=m.split('-').map(Number);return new Date(Date.UTC(y,k-1+n,1)).toISOString().slice(0,7)}
 function at(m,d){return m+'-'+String(Math.min(d,+plus(shift(m,1)+'-01',-1).slice(-2))).padStart(2,'0')}
 let data,month='',tab='대시보드',edit='',filter='',search='',notice='',selected='',all=false
-const names='대시보드 거래내역 신용카드사용 카드청구예정 카드납부 계좌설정 카드설정 설정 분류설정 청구조정 청구확정 할부상세조회 정기예정 미래잔액 월간분석 예산 자산기록 자산추이 오류점검 시작안내'.split(' ')
+const names='대시보드 지출 수입 거래내역 신용카드사용 카드청구예정 카드납부 계좌설정 카드설정 설정 분류설정 청구조정 청구확정 할부상세조회 정기예정 미래잔액 월간분석 예산 자산기록 자산추이 오류점검 시작안내 문자등록'.split(' ')
 const blank=()=>({day:1,items:[["수입", "급여"], ["수입", "상여"], ["수입", "이자·배당"], ["수입", "기타수입"], ["지출", "식비"], ["지출", "생활용품"], ["지출", "주거·관리비"], ["지출", "공과금"], ["지출", "통신비"], ["지출", "보험료"], ["지출", "구독료"], ["지출", "교통비"], ["지출", "차량·정비"], ["지출", "의료·건강"], ["지출", "교육"], ["지출", "문화·여가"], ["지출", "의류·미용"], ["지출", "여행"], ["지출", "선물·경조사"], ["지출", "세금·수수료"], ["지출", "반려동물"], ["지출", "대출이자"], ["지출", "기타지출"], ["지출", "저축·투자 관련비용"]].map(([type,name])=>({id:uid(),kind:'분류설정',type,name}))})
 const list=k=>data.items.filter(r=>r.kind===k),find=id=>data.items.find(r=>r.id===id),label=id=>find(id)?.name||'—',banks=()=>{
  const byId=new Map(list('계좌설정').map(r=>[r.id,r]))
@@ -2101,16 +2102,30 @@ return '<div class="scroll75"><table><thead><tr>'+head.split('|').map(h=>'<th>'+
 }
 const act=r=>({action:r.id}),box=(h,s)=>'<div class="box75"><h3>'+h+'</h3>'+s+'</div>'
 const choice=a=>a.map(r=>[r.id,r.name]),expenseCats=()=>list('분류설정').filter(r=>r.type==='지출')
+const expenses75=()=>data.items.filter(r=>r.kind==='신용카드사용'||r.kind==='거래내역'&&['지출','환불'].includes(r.type))
+const incoming75=()=>tx().filter(r=>['수입','환불','이체'].includes(r.type))
 function fields(r){
 let a=[],add=(k,h,t='text',v='',optional=false)=>a.push({k,h,t,v,optional}),bank=()=>add('bank','출금계좌',choice(banks())),credit=()=>add('card','신용카드',choice(cards().filter(x=>x.type==='신용'))),date=()=>add('date','날짜','date',bookDate()),amount=()=>add('amount','금액 (원)','positive'),desc=()=>add('desc','내용','text','',true),bill=()=>add('bill','청구월','month',month),category=(type='지출')=>add('cat','분류',choice(list('분류설정').filter(x=>x.type===type)))
-switch(tab){
+let mode=tab
+if(tab==='지출'){
+ const method=r.method||'현금'
+ add('method','결제수단',[['현금','현금'],['신용','신용카드'],['체크','체크카드'],['계좌','계좌 출금'],['간편결제','간편결제']],method)
+ mode=method==='신용'?'신용카드사용':'거래내역'
+ r={...r,type:'지출',method}
+}
+if(tab==='수입'){
+ add('type','입금 구분',[['수입','수입'],['환불','환불 (지출 차감)'],['이체','내 계좌 간 이체']], '수입')
+ mode='거래내역'
+ r={...r,type:r.type||'수입'}
+}
+switch(mode){
 case '설정':add('day','월급날 (1~31일)','day',data.day);break
 case '계좌설정':add('name','계좌 별칭');add('institution','은행명','text','',true);add('date','기준일 (마감 잔액)','date',plus(bookDate(),-1));add('amount','기준 잔액','number',0);add('real','실제 확인잔액','number','',true);break
-case '카드설정':add('name','카드 이름');add('type','카드 종류',['신용','체크']);bank();if(r.type!=='체크'){add('issuer','카드사',['KB국민','기타']);add('cut','이용 마감일','day',6);add('delay','청구 지연 (개월)','delay',0);add('day','결제일','day',20);add('rate','연 수수료율 (%)','rate','',true)}break
+case '카드설정':add('name','카드 이름');add('sms4','KB 문자 끝 4자리 (선택)','text',kbSuffix(r),true);add('type','카드 종류',['신용','체크']);bank();if(r.type!=='체크'){add('issuer','카드사',['KB국민','기타']);add('cut','이용 마감일','day',6);add('delay','청구 지연 (개월)','delay',0);add('day','결제일','day',20);add('rate','연 수수료율 (%)','rate','',true)}break
 case '분류설정':add('type','구분',['지출','수입']);add('name','분류명');break
 case '거래내역':{
-let type=r.type||'지출',method=r.method||'계좌';date();add('type','구분',['지출','수입','이체','환불']);amount()
-if(type!=='이체'){category(type==='수입'?'수입':'지출');add('method','결제수단',type==='지출'?['계좌','체크','현금','간편결제']:['계좌','현금'])}
+let type=r.type||'지출',method=r.method||'계좌';date();if(tab==='거래내역')add('type','구분',['지출','수입','이체','환불']);amount()
+if(type!=='이체'){category(type==='수입'?'수입':'지출');if(tab!=='지출')add('method',tab==='수입'?'받는 방법':'결제수단',type==='지출'?['계좌','체크','현금','간편결제']:['계좌','현금'])}
 if(type==='이체'||method!=='현금'){
 if(type==='이체'||type==='지출'){if(method==='체크'&&type==='지출')add('card','체크카드',choice(cards().filter(x=>x.type==='체크')));else bank()}
 if(type!=='지출')add('to','입금계좌',choice(banks()))
@@ -2128,10 +2143,12 @@ case '자산기록':add('bill','평가월','month',month);add('type','구분',['
 }
 const limits={day:[1,31],delay:[0,2],count:[2,60],rate:[0,30],positive:[1,1e14],zero:[0,1e14],number:[-1e14,1e14]}
 function form(r){
-return '<form id="entry75"><div class="fields75">'+fields(r).map(({k,h,t,v,optional})=>{
+const missing=tab==='지출'&&['체크','신용'].includes(r.method)&&!cards().some(c=>c.type===r.method)
+return (missing?'<p>먼저 사용할 카드를 등록하세요. '+link('카드설정')+'</p>':'')+'<form id="entry75"><div class="fields75">'+fields(r).map(({k,h,t,v,optional})=>{
 let value=r[k]??v,attr=' name="'+k+'" '+(optional?'':'required'),range=limits[t]
+if(k==='sms4')attr+=' inputmode="numeric" pattern="[0-9]{4}" autocomplete="off"'
 if(range)attr+=' inputmode="'+(t==='rate'?'decimal':'numeric')+'"'
-const labelHtml='<label>'+h+(Array.isArray(t)?'<select'+attr+'>'+(!t.length?'<option value="">먼저 등록하세요</option>':opts(t,value))+'</select>':'<input '+attr+' type="'+(range?'number':t)+'" '+(range?'min="'+range[0]+'" max="'+range[1]+'" step="'+(t==='rate'?'0.01':'1')+'"':'maxlength="120"')+' value="'+esc(value)+'">')+'</label>'
+const labelHtml='<label>'+h+(Array.isArray(t)?'<select'+attr+'>'+(!t.length?'<option value="">먼저 등록하세요</option>':opts(t,value))+'</select>':'<input '+attr+' type="'+(range?'number':t)+'" '+(range?'min="'+range[0]+'" max="'+range[1]+'" step="'+(t==='rate'?'0.01':'1')+'"':(k==='sms4'?'maxlength="4"':'maxlength="120"'))+' value="'+esc(value)+'">')+'</label>'
 if(t!=='number')return labelHtml
 return '<div class="signed75">'+labelHtml+'<button type="button" data-sign75 aria-label="'+esc(h)+' 부호 변경" title="금액 입력 후 양수·음수 전환">±</button></div>'
 }).join('')+'<button class="on75">'+(edit?'수정 저장':'저장')+'</button>'+(edit?'<button type="button" data-tab="'+tab+'">취소</button>':'')+'</div></form>'
@@ -2141,26 +2158,100 @@ function bankSort75(){
  return rows.map((b,i)=>'<div class="bankSort75"><strong>'+(i+1)+'. '+esc(b.name)+'</strong>'+
  [-1,1].map(step=>'<button type="button" data-bank="'+esc(b.id)+'" data-step="'+step+'" aria-label="'+esc(b.name)+(step<0?' 위로':' 아래로')+' 이동"'+(rows[i+step]?'':' disabled')+'>'+(step<0?'↑':'↓')+'</button>').join('')+'</div>').join('')
 }
+function kbSuffix(c){
+ return c.sms4||(/^kb\s*(\d{4})(?!\d)/i.exec((c.name||'').trim())?.[1]||'')
+}
+function parseKB(text,year){
+ const lines=text.trim().split(/\r?\n/).map(s=>s.trim()).filter(Boolean)
+ if(lines[0]==='[Web발신]')lines.shift()
+ const credit=/^KB국민카드\s*(\d{4})\s*승인$/.exec(lines[0]),check=/^KB국민체크\s*\((\d{4})\)$/.exec(lines[0])
+ if(!credit&&!check||/취소|거절|인증번호|승인실패|https?:/i.test(text))throw Error('KB 일시불 승인 또는 체크 사용 문자만 지원합니다.')
+ lines.shift()
+ if(/^.{1,20}님$/.test(lines[0]))lines.shift()
+ if(/^누적\s*[\d,]+원$/.test(lines.at(-1)))lines.pop()
+ const amountLine=lines[credit?0:1]||''
+ const when=/^(\d\d)\/(\d\d)\s+([01]\d|2[0-3]):([0-5]\d)$/.exec(lines[credit?1:0])
+ const value=/^(\d{1,3}(?:,\d{3})+|\d+)원(?:\s*일시불)?$/.exec(amountLine)
+ if(!when||!value||lines.length!==3||!!credit!==amountLine.endsWith('일시불')||check&&!/\s+사용$/.test(lines[2]))throw Error('문자 형식이나 할부 여부를 확인하세요.')
+ const amount=Number(value[1].replaceAll(',','')),date=year+'-'+when[1]+'-'+when[2],time=when[3]+':'+when[4]
+ const shop=(check?lines[2].replace(/\s+사용$/,''):lines[2]).trim()
+ if(!shop||shop.length>110||/^누적/.test(shop)||amount<1||amount>1e14||!Number.isFinite(Date.parse(date))||plus(date,0)!==date||date>now())throw Error('승인 연도, 금액 또는 사용처를 확인하세요.')
+ return {date,time,shop,amount,suffix:(credit||check)[1],type:credit?'신용':'체크'}
+}
+function matchKB(x,existing){
+ const possible=cards().filter(c=>kbSuffix(c)===x.suffix&&c.type===x.type)
+ if(possible.length!==1)throw Error('카드설정에서 해당 종류와 끝 4자리를 확인하세요.')
+ const c=possible[0],b=banks().find(b=>b.id===c.bank)
+ if(!b)throw Error('연결 계좌를 확인하세요.')
+ if(data.resetId&&x.date<'2027-01-01')throw Error('초기화한 장부의 시작일 이전입니다.')
+ if(x.type==='체크'&&x.date<=b.date)throw Error('계좌 기준일 이전이거나 같은 날입니다. 기초잔액을 확인하세요.')
+ const desc=x.shop+' · '+x.time
+ const row={date:x.date,amount:x.amount,card:c.id,desc,smsTime:x.time,...(x.type==='체크'?{kind:'거래내역',method:'체크',type:'지출'}:{kind:'신용카드사용',plan:'일시불'})}
+ if(existing.some(r=>r.card===c.id&&r.date===x.date&&+r.amount===x.amount&&(!r.smsTime||r.smsTime===x.time)))throw Error('같은 카드·날짜·금액의 기존 기록이 있습니다. 중복 여부를 확인하세요.')
+ return {row,c,b}
+}
+function smsPanel(){
+ const year=Number(now().slice(0,4))
+ return box('KB국민카드 문자 등록',`<small>같은 연도의 승인 문자를 붙여 넣으세요. 여러 건은 [Web발신]으로 구분합니다. 원문은 저장하지 않습니다.</small>
+ <label>승인 연도<select id="smsYear">${opts([String(year),String(year-1)],String(year))}</select></label>
+ <label>승인 문자<textarea id="smsRaw" autocomplete="off" spellcheck="false" rows="6" maxlength="50000" placeholder="KB국민 신용 일시불 · 체크 사용"></textarea></label>
+ <div class="row75"><button id="smsParse" type="button" class="on75">문자 인식</button><button id="smsClear" type="button">비우기</button>${link('카드설정')}</div>
+ <div id="smsReview" aria-live="polite"></div>`)
+}
+let pendingSMS=[]
+function reviewSMS(){
+ const raw=$('#smsRaw').value.trim(),year=$('#smsYear').value
+ pendingSMS=[]
+ const existing=[...uses(),...tx()],cats=expenseCats()
+ const html=raw.split(/(?=\[Web발신\])/).filter(v=>v.trim()).map((s,i)=>{
+   try{
+     const x=parseKB(s,year),{row,c,b}=matchKB(x,existing)
+     const n=pendingSMS.length
+     existing.push(row);pendingSMS.push(row)
+     const cat=cats.find(c=>c.name===(/피자|편의점|씨유|식당|카페/.test(x.shop)?'식비':'기타지출'))
+     return '<div class="box75"><strong>'+esc(x.shop)+' · '+money(x.amount)+'</strong><small>'+x.date+' '+x.time+' · '+esc(c.name)+' → '+esc(b.name)+' · '+(x.type==='체크'?'체크 출금':'신용 일시불')+'</small><label>분류<select id="smsCat'+n+'">'+opts([['','저장 제외'],...choice(cats)],cat?.id||'')+'</select></label></div>'
+   }catch(err){return '<p>'+ (i+1)+'번째 문자 · '+esc(err.message)+'</p>'}
+ }).join('')
+ $('#smsReview').innerHTML=(html||'<p>승인 문자를 붙여 넣으세요.</p>')+(pendingSMS.length?'<small>계좌와 분류를 확인하세요. 분류가 선택된 항목만 저장됩니다.</small><button class="on75" type="button" id="smsSave">선택 내역 저장</button>':'')
+}
+function storeSMS(){
+ const rows=pendingSMS.map((r,i)=>({...r,id:uid(),cat:$('#smsCat'+i).value})).filter(r=>r.cat)
+ if(!rows.length)return alert('저장할 항목의 분류를 선택하세요.')
+ if(source!==state.book75||session?.deferred||session?.conflict||session&&!session.ready)return alert('동기화 후 다시 인식하세요.')
+ if(!confirm(rows.length+'건 · '+money(sum(rows,r=>r.amount))+'을 가계부에 저장할까요?'))return
+ try{save({...data,items:[...rows,...data.items]});pendingSMS=[];$('#msg75').textContent=rows.length+'건을 기기에 저장했습니다.'}catch(e){alert('저장 상태를 확인하세요.')}
+}
 function view(){
-let bs=bills(),rows=list(tab),s='',stats=spending(month),end=plus(at(shift(month,1),data.day),-1)
+pendingSMS=[]
+let bs=bills(),rows=tab==='지출'?expenses75():tab==='수입'?incoming75():list(tab),s='',stats=spending(month),end=plus(at(shift(month,1),data.day),-1)
 let metrics=[['남은 소득',stats.net],['수입',stats.inc],['전체 소비',stats.out],['현재 통장 잔액',sum(banks(),balance)]]
-let body='<div class="row75"><h2>월급날 기준 통합 가계부</h2><input aria-label="조회월" type="month" id="month75" value="'+month+'">'+link('설정','월급날 '+data.day+'일')+'<button id="export75">엑셀 저장</button></div><small>'+at(month,data.day)+' ~ '+end+' · 소비는 사용일 기준이며 이체와 카드 납부는 제외합니다.</small><div class="metrics75">'+metrics.map(([h,x])=>'<div>'+h+'<b>'+money(x)+'</b></div>').join('')+'</div>'
-body+='<div class="nav75">'+names.slice(0,7).map(n=>link(n)).join('')+'</div><div class="row75" style="margin-top:9px"><select aria-label="전체 메뉴" id="nav75">'+opts(names,tab)+'</select>'+link('월간분석')+link('예산')+link('미래잔액')+link('오류점검')+'</div><small role="status" id="msg75">'+esc(notice)+'</small>'
-let hints={'계좌설정':'기준일 종료 시점의 잔액을 입력하세요. 기준일 다음 날부터 오늘까지의 거래를 반영합니다.','카드설정':'체크카드는 사용 즉시 반영합니다. 신용카드 결제일은 예상일이며 실제 출금은 카드납부에 기록하세요. 마감일과 결제일은 명세서에 맞춰 주세요.','거래내역':'계좌·체크·현금 거래를 입력하세요. 신용카드는 신용카드사용 메뉴에만 입력합니다.','신용카드사용':'취소는 양수로 입력합니다. 할부 취소 시 원거래의 청구 중단월도 확인하세요. KB 유이자는 첫 회 일할, 이후 잔여 원금 기준으로 추정합니다.','설정':'월급날이 없는 달은 말일에 시작합니다.','정기예정':'예상 잔액에만 반영합니다. 실제 입출금은 거래내역에 기록하세요.','카드납부':'청구월을 선택하고 실제로 출금된 금액만 입력하세요. 부분 납부가 가능합니다.'}
+let body='<div class="row75"><h2>월급날 기준 통합 가계부</h2><input aria-label="조회월" type="month" id="month75" value="'+month+'">'+link('설정','월급날 '+data.day+'일')+link('문자등록','문자 등록')+'<button id="export75">엑셀 저장</button></div><small>'+at(month,data.day)+' ~ '+end+' · 소비는 사용일 기준이며 이체와 카드 납부는 제외합니다.</small><div class="metrics75">'+metrics.map(([h,x])=>'<div>'+h+'<b>'+money(x)+'</b></div>').join('')+'</div>'
+body+='<div class="nav75">'+names.slice(0,3).map(n=>link(n)).join('')+'</div><div class="row75" style="margin-top:9px"><select aria-label="전체 메뉴" id="nav75">'+opts(names,tab)+'</select>'+'</div><small role="status" id="msg75">'+esc(notice)+'</small>'
+let hints={'지출':'결제수단을 선택하세요. 체크카드는 연결 통장에서 차감됩니다.','수입':'급여와 기타 입금은 수입으로 기록하세요. 환불은 지출에서 차감하고 내 계좌 간 이체는 수입 합계에서 제외합니다.','계좌설정':'기준일 종료 시점의 잔액을 입력하세요. 기준일 다음 날부터 오늘까지의 거래를 반영합니다.','카드설정':'체크카드는 사용 즉시 반영합니다. 신용카드 결제일은 예상일이며 실제 출금은 카드납부에 기록하세요. 마감일과 결제일은 명세서에 맞춰 주세요.','거래내역':'계좌·체크·현금 거래를 입력하세요. 신용카드는 신용카드사용 메뉴에만 입력합니다.','신용카드사용':'취소는 양수로 입력합니다. 할부 취소 시 원거래의 청구 중단월도 확인하세요. KB 유이자는 첫 회 일할, 이후 잔여 원금 기준으로 추정합니다.','설정':'월급날이 없는 달은 말일에 시작합니다.','정기예정':'예상 잔액에만 반영합니다. 실제 입출금은 거래내역에 기록하세요.','카드납부':'청구월을 선택하고 실제로 출금된 금액만 입력하세요. 부분 납부가 가능합니다.'}
 if(fields({}).length)body+=box(tab+(edit?' 수정':''),'<small>'+esc(hints[tab]||'')+'</small><div id="editor75">'+form(find(edit)||{})+'</div>')
 let bankTable=()=>table('계좌|은행|기준일|기준 잔액|현재 잔액|실제 잔액|차이|관리',banks().map(b=>[b.name,b.institution,b.date,b.amount,balance(b),b.real===''?'—':b.real,b.real===''?'—':b.real-balance(b),act(b)]))
 let billsTable=a=>table('청구월|카드|예정일|예상|확정|적용|납부|미납 (+) / 초과 (−)|계좌',a.map(b=>[b.bill,label(b.card),b.due,b.estimate,b.fixed??'—',b.total,b.paid,b.left,label(find(b.card).bank)]))
-let history=(a)=>table('날짜|구분|분류|내용|금액|수단|계좌 / 카드|관리',a.sort((x,y)=>y.date.localeCompare(x.date)).map(r=>[r.date,r.type||r.plan||'납부',label(r.cat),r.desc,r.amount,r.method||r.kind,label(r.card||r.bank||r.to)+(r.to&&r.bank?' → '+label(r.to):''),act(r)]))
+let history=(a)=>table('날짜|구분|분류|내용|금액|수단|계좌 / 카드|관리',a.sort((x,y)=>y.date.localeCompare(x.date)).map(r=>[r.date,r.type||r.plan||'납부',label(r.cat),r.desc,r.type==='환불'||r.plan==='취소'?-r.amount:r.amount,r.method||r.kind,label(r.card||r.bank||r.to)+(r.to&&r.bank?' → '+label(r.to):''),act(r)]))
 let period=[...tx(),...uses()].filter(r=>inside(r.date,month))
 switch(tab){
+case '문자등록':body+=smsPanel();break
 case '대시보드':
 if(!banks().length)body+=box('처음 사용하시나요?',link('설정','1. 월급날')+' '+link('계좌설정','2. 계좌 등록')+' '+link('카드설정','3. 카드 연결')+' '+link('시작안내'))
-body+=box('통장별 잔액',bankTable())+box('선택 월 카드 청구',billsTable(bs.filter(b=>b.bill===month)))+box('최근 거래',history(period.sort((a,b)=>b.date.localeCompare(a.date)).slice(0,8)))
+{
+ const records=expenses75().filter(r=>all||inside(r.date,month)).sort((a,b)=>b.date.localeCompare(a.date))
+ const total=sum(records,r=>r.type==='환불'||r.plan==='취소'?-r.amount:r.amount)
+ body+=box('전체 지출 내역','<div class="row75"><strong>'+(all?'전체 기간':'조회월')+' · '+records.length+'건 · '+money(total)+'</strong><button id="all75">'+(all?'조회월만 보기':'전체 기간 보기')+'</button></div>'+records.map(r=>{
+ const refund=r.type==='환불'||r.plan==='취소'
+ const detail=[r.date,r.kind==='신용카드사용'?'신용 · '+r.plan:r.method,r.card||r.bank||r.to?label(r.card||r.bank||r.to):'',label(r.cat)].filter(Boolean).join(' · ')
+ return '<div style="border-top:1px solid #dde4ea;padding:12px 0;overflow-wrap:anywhere"><div style="display:flex;justify-content:space-between;gap:8px"><strong>'+esc(r.desc||label(r.cat))+'</strong><b style="white-space:nowrap;color:'+(refund?'#207060':'inherit')+'">'+(refund?'−':'')+money(r.amount)+'</b></div><small>'+esc(detail)+'</small><div class="row75"><button data-mod="'+esc(r.id)+'">수정</button><button data-del="'+esc(r.id)+'">삭제</button></div></div>'
+ }).join('')+(records.length?'':'<small>지출 내역이 없습니다.</small>'))
+}
+body+=box('통장별 잔액',bankTable())+box('선택 월 카드 청구',billsTable(bs.filter(b=>b.bill===month)))
 body+=box('카드별 사용액',table('카드|종류|사용액',cards().map(c=>[c.name,c.type,sum(period.filter(r=>r.card===c.id),r=>r.plan==='취소'?-r.amount:r.amount)])))+box('수입 상세',table('분류|금액',list('분류설정').filter(c=>c.type==='수입').map(c=>[c.name,spending(month,c.id).inc])));break
 case '계좌설정':s='<div id="bankTable75">'+bankTable()+'</div>'+ (banks().length?'<h3 style="margin-top:18px">통장 순서</h3><small>화살표를 누르면 한 칸씩 이동하고 자동 저장됩니다.</small><div id="bankSort75">'+bankSort75()+'</div>':'');break
-case '카드설정':s=table('카드|종류|계좌|마감일|결제일|관리',rows.map(r=>[r.name,r.type,label(r.bank),r.cut?r.cut+'일':'—',r.day?r.day+'일':'—',act(r)]));break
+case '카드설정':s=table('카드|종류|계좌|문자 끝자리|마감일|결제일|관리',rows.map(r=>[r.name,r.type,label(r.bank),kbSuffix(r)||'—',r.cut?r.cut+'일':'—',r.day?r.day+'일':'—',act(r)]));break
 case '분류설정':s=table('구분|분류|관리',rows.map(r=>[r.type,r.name,act(r)]));break
-case '거래내역':case '신용카드사용':case '카드납부':{
+case '지출':case '수입':case '거래내역':case '신용카드사용':case '카드납부':{
 let choices=[...cards(),...banks(),...list('분류설정')]
 let a=rows.filter(r=>(all||inside(r.date,month))&&(!filter||[r.card,r.bank,r.to,r.cat,find(r.card)?.bank].includes(filter))&&(!search||String(r.desc).includes(search)))
 s='<div class="row75"><select id="filter75">'+opts([['','전체 카드·계좌·분류'],...choice(choices)],filter)+'</select><input id="search75" placeholder="내용 검색 후 Enter" value="'+esc(search)+'"><button id="all75">'+(all?'조회월만 보기':'전체 기간 보기')+'</button></div><small>'+(all?'전체 기간':'조회 기간')+' · '+a.length+'건</small>'+history(a);break}
@@ -2188,7 +2279,7 @@ for(let id of [r.bank,r.to,find(r.card)?.bank].filter(Boolean))if(r.kind!=='신�
 banks().forEach(b=>{if(b.real!==''&&b.real!==balance(b))issues.push(['잔액 차이',b.name,b.real-balance(b)])})
 bs.forEach(b=>{if(b.left<0||b.left&&b.due<now())issues.push([b.left<0?'초과 납부·취소 확인':'미납 확인',label(b.card)+' '+b.bill,b.left])})
 s=issues.length?table('점검 항목|대상|상세',issues):'점검 대상에서 이상이 발견되지 않았습니다.';break}
-case '시작안내':s='① 설정에서 월급날을 정하고 계좌의 기준일과 마감 잔액을 등록하세요.<br>② 카드설정에서 출금계좌를 연결하세요. 체크카드는 거래내역, 신용카드는 신용카드사용에 기록합니다.<br>③ 명세서와 다르면 청구조정 또는 청구확정을 입력하세요. 확정액이 예상보다 우선합니다.<br>④ 실제 납부 후 카드납부를 기록하고 오류점검에서 잔액과 중복 여부를 확인하세요.<br>⑤ 엑셀 저장은 현재 장부의 사본입니다. 엑셀 수정은 웹에 반영되지 않습니다.';break
+case '시작안내':s='① 설정에서 월급날을 정하고 계좌의 기준일과 마감 잔액을 등록하세요.<br>② 카드설정에서 출금계좌를 연결하세요. 현금·체크카드·신용카드 사용은 지출에, 입금은 수입에 기록합니다.<br>③ 명세서와 다르면 청구조정 또는 청구확정을 입력하세요. 확정액이 예상보다 우선합니다.<br>④ 실제 납부 후 카드납부를 기록하고 오류점검에서 잔액과 중복 여부를 확인하세요.<br>⑤ 엑셀 저장은 현재 장부의 사본입니다. 엑셀 수정은 웹에 반영되지 않습니다.';break
 }
 if(tab==='대시보드'||tab==='설정')body+=box('2027년 1월 1일부터 새로 시작',`
 <label>초기화 범위<select id="scope75"><option value="keep">계좌·카드·분류 설정 유지</option><option value="full">전체 초기화 · 계좌와 카드도 삭제</option></select></label>
@@ -2208,8 +2299,12 @@ edit='';notice='이 기기에 저장했습니다.';view()
 }
 const refs=id=>data.items.some(x=>[x.bank,x.to,x.card,x.cat].includes(id))
 function read(f){let a=Object.fromEntries(new FormData(f));for(let {k,t} of fields(a))if(limits[t]&&a[k]!==''&&a[k]!=null)a[k]=Number(a[k]);return a}
+root.addEventListener('input',e=>{
+ if(['smsRaw','smsYear'].includes(e.target.id)){pendingSMS=[];$('#smsReview').innerHTML=''}
+})
 root.onchange=e=>{
 let t=e.target
+if(t.id==='smsYear'){pendingSMS=[];$('#smsReview').innerHTML=''}
 if(t.id==='month75'&&t.value){month=t.value;go(tab)}
 if(t.id==='nav75'){go(t.value);if(session?.deferred&&!session.pending)listen78(session)}
 if(t.id==='filter75'){filter=t.value;view()}
@@ -2217,6 +2312,7 @@ if(t.id==='select75'){selected=t.value;view()}
 if(t.id==='search75'){search=t.value;view()}
 if(t.form?.id==='entry75'&&['type','method','plan','card','issuer'].includes(t.name)){
 let a=read(t.form);if(t.name==='type'){delete a.method;delete a.cat}
+if(t.name==='method')delete a.card
 if(t.name==='card'&&tab==='카드납부')delete a.bank
 $('#editor75').innerHTML=form(a)
 }}
@@ -2241,6 +2337,9 @@ function resetLedger75(){
 }
 root.onclick=async e=>{
 let t=e.target.closest('button');if(!t)return
+if(t.id==='smsParse')return reviewSMS()
+if(t.id==='smsSave')return storeSMS()
+if(t.id==='smsClear'){view();return}
 if(t.hasAttribute('data-sign75')){
  const input=t.parentElement.querySelector('input')
  if(input.value!==''&&Number.isFinite(input.valueAsNumber)){
@@ -2280,23 +2379,30 @@ root.onsubmit=e=>{
 e.preventDefault()
 try{
 let r={...read(e.target),id:edit||uid(),kind:tab},old=find(edit),others=list(tab).filter(x=>x.id!==edit)
+if(tab==='수입')r.kind='거래내역'
+if(tab==='지출'){
+ if(r.method==='신용'){r.kind='신용카드사용';delete r.method}
+ else{r.kind='거래내역';r.type='지출'}
+}
 if(tab==='설정'){save({...data,day:r.day});month=current();view();return}
 if(r.name!=null){r.name=r.name.trim();if(!r.name||others.some(x=>x.name===r.name&&tab!=='자산기록'&&tab!=='정기예정'))throw Error('이름을 입력하고 중복을 확인하세요.')}
+if(old?.smsTime)r.smsTime=old.smsTime
+if(tab==='카드설정'&&kbSuffix(r)&&others.some(c=>c.type===r.type&&kbSuffix(c)===kbSuffix(r)))throw Error('같은 종류의 카드에 동일한 문자 끝자리가 있습니다.')
 if(r.type==='이체'&&r.bank===r.to)throw Error('서로 다른 계좌를 선택하세요.')
 if(old&&old.type!==r.type&&refs(edit))throw Error('사용 중인 카드나 분류의 종류는 변경할 수 없습니다.')
 if(tab==='청구확정'&&others.some(x=>x.bill===r.bill&&x.card===r.card)||tab==='예산'&&others.some(x=>x.bill===r.bill&&x.cat===r.cat))throw Error('기존 항목을 수정하세요.')
 if(r.plan==='유이자'&&find(r.card).issuer==='KB국민'&&!(r.rate||find(r.card).rate))throw Error('KB 유이자 연이율을 입력하세요.')
 if(r.actual&&r.actual<r.date)throw Error('첫 결제일을 확인하세요.')
 if(tab==='계좌설정'&&r.date>now()&&!(data.resetId&&r.date==='2026-12-31'))throw Error('기준일은 오늘까지 가능합니다.')
-if(['거래내역','카드납부'].includes(tab)&&[r.bank,r.to,find(r.card)?.bank].some(id=>id&&r.date<=find(id).date)&&!confirm('기준일 당일 또는 이전 거래는 해당 계좌 잔액에 반영되지 않습니다. 저장할까요?'))return
+if(['거래내역','카드납부'].includes(r.kind)&&[r.bank,r.to,find(r.card)?.bank].some(id=>id&&r.date<=find(id).date)&&!confirm('기준일 당일 또는 이전 거래는 해당 계좌 잔액에 반영되지 않습니다. 저장할까요?'))return
 if(old&&tab==='카드설정'&&refs(edit)&&!confirm('기존 거래에도 변경한 연결계좌와 청구 조건이 적용됩니다. 저장할까요?'))return
-if(r.date&&['거래내역','신용카드사용','카드납부'].includes(tab)&&!inside(r.date,month)&&!all){month=r.date.slice(0,7);if(r.date<at(month,data.day))month=shift(month,-1)}
+if(r.date&&['거래내역','신용카드사용','카드납부'].includes(r.kind)&&!inside(r.date,month)&&!all){month=r.date.slice(0,7);if(r.date<at(month,data.day))month=shift(month,-1)}
 filter=search=''
 save({...data,items:edit?data.items.map(x=>x.id===edit?r:x):[r,...data.items]})
 }catch(err){alert(err.message)}
 }
 let source
-window.resetBook78=()=>{data=null;source=null;selected="";edit=""};window.reload75=()=>{if(data&&source===state.book75)return;source=state.book75;data=source?JSON.parse(source):blank();month=current();go('대시보드')}
+window.resetBook78=()=>{pendingSMS=[];data=null;source=null;selected="";edit=""};window.reload75=()=>{if(data&&source===state.book75)return;source=state.book75;data=source?JSON.parse(source):blank();month=current();go('대시보드')}
 window.reload75()
 async function export75(){
 const rows={},serial=d=>d?Date.parse(d+'T00:00:00Z')/86400000+25569:'',m=v=>v?serial(v+'-01'):''
